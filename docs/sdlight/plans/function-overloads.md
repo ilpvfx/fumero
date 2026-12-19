@@ -176,6 +176,12 @@ Closes: B9, C1, A12, A14.
   hidden for every overload; old components list it. That is what "shown for no overload" means.
 - 2026-12-19: A10 is evidenced by regenerating fumero's own reference and a render test on a plain
   module.
+- 2026-12-19 (final review): The user's browser confirmations, on the Step 4 test page and on the
+  `PdxFunction` docs page, stand as the visual evidence for A2, A3 and A8.
+- 2026-12-19 (final review): B9 is met at PR time: when the user asks for the PR, its title is a
+  `feat:` that names re-running `fumero init`. Nothing is pushed before that.
+- 2026-12-19 (final review): C2 is about cards. A plain card renders no client component and runs
+  nothing; the picker's code sitting in a one-route docs app's shared bundle meets the constraint.
 
 ## Risks
 None open.
