@@ -27,14 +27,17 @@ fumero init src/components/mdx
 ```txt
 wrote src/components/mdx/pdx-components.tsx
 wrote src/components/mdx/pdx-plugin.tsx
+wrote src/components/mdx/pdx-overloads.tsx
 ```
 
 The argument is a directory, wherever the app keeps its MDX components. Fumero creates it if it is
-missing and overwrites the two files it owns inside it.
+missing and overwrites the three files it owns inside it.
 
-Two files go out, because they are registered in different places. `pdx-components.tsx` renders the
-pages. `pdx-plugin.tsx` is a Fumadocs loader plugin, which works on the page tree the sidebar is
-built from rather than on any page, and labels the entries that lead to a module.
+Three files go out. `pdx-components.tsx` renders the pages. `pdx-plugin.tsx` is a Fumadocs loader
+plugin, which works on the page tree the sidebar is built from rather than on any page, and labels
+the entries that lead to a module. Those two are registered in different places, below.
+`pdx-overloads.tsx` is the picker an overloaded function's card uses to switch between its
+overloads; the components import it themselves, so it is registered nowhere.
 
 ## Registering them
 

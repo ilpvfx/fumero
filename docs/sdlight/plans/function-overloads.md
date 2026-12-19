@@ -113,8 +113,9 @@ links }` and, when given, renders its band through the provider with every signa
 the server; `PdxParameter` takes an optional `overloads` array of `{ type, value, links }` or `null`
 per overload; `PdxReturns` takes an optional `overloads` array of `{ type, links }`. Without
 `overloads` each keeps its current server-only path. `component.py` gains the third file in `init`,
-in its docstring, and in the module docstring, with a source accessor like the other two. Commit the
-copies under `docs/src/components/mdx/`.
+in its docstring, and in the module docstring, with a source accessor like the other two.
+`docs/content/docs/installation.mdx`, which lists what `init` writes, names the third file. Commit
+the copies under `docs/src/components/mdx/`.
 
 Closes: B2, B3, B5, C1, C2 (component side), A2, A3, A8 (component side), A10 (component side).
 
@@ -167,7 +168,8 @@ Closes: B9, C1, A12, A14.
   with its prose and no type. Accepted as "first overload as a plain card" (B8, A11).
 - 2026-12-19: The "re-run `fumero init`" note lives in the `feat:` PR title that release-please
   turns into the changelog entry. `CHANGELOG.md` is not hand-edited (B9).
-- 2026-12-19: `init` writing three files and returning three paths is in scope.
+- 2026-12-19: `init` writing three files and returning three paths is in scope, and so is
+  updating the installation page that lists them (added to Step 4 after its first step review).
 - 2026-12-19: If the browser extension is not connected, the browser checks in Steps 4 and 6 go to
   the user, and the step stops until they confirm.
 - 2026-12-19: A parameter only the implementation has stays in the model with its prose and is

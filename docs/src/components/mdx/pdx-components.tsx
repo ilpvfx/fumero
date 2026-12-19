@@ -87,10 +87,17 @@ import Link from 'fumadocs-core/link';
 import { highlight } from 'fumadocs-core/highlight';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from 'fumadocs-ui/components/ui/collapsible';
 import { ChevronRight } from 'lucide-react';
+import { PdxOverloadCard, PdxOverloadRow, PdxOverloadSlot } from './pdx-overloads';
 
 export { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 
 type Links = Record<string, string>;
+
+/** One overload's signature, as the CLI writes it into an overloaded function's card. */
+type OverloadSignature = { definition: string; label: string; links?: Links };
+
+/** One overload's type for a row, or `null` where that overload does not take the parameter. */
+type OverloadType = { type?: string; value?: string; links?: Links } | null;
 
 function cn(...parts: Array<string | false | undefined>): string {
   return parts.filter(Boolean).join(' ');
@@ -157,6 +164,16 @@ function DefaultValue({ value }: { value: string }) {
       <span className="font-mono text-xs text-fd-muted-foreground/50">=</span>
       <InlineCode code={value} className={CODE} />
     </span>
+  );
+}
+
+/** What sits on the right of a row: the type, then the default after its `=`. */
+function TypeAndDefault({ type, value, links }: { type?: string; value?: string; links?: Links }) {
+  return (
+    <>
+      {type && <InlineCode code={type} links={links} className={CODE} />}
+      {value && <DefaultValue value={value} />}
+    </>
   );
 }
 
@@ -247,7 +264,8 @@ function Row({
   children,
 }: {
   name?: React.ReactNode;
-  type?: string;
+  /** The type as text, or already rendered, as an overloaded row hands in its picker's slot. */
+  type?: string | React.ReactNode;
   value?: string;
   links?: Links;
   children?: React.ReactNode;
@@ -257,8 +275,11 @@ function Row({
       <div className="not-prose flex flex-wrap items-baseline gap-x-3 gap-y-1">
         {name}
         <span className={cn(SCROLL, 'ms-auto flex shrink items-baseline gap-1.5')}>
-          {type && <InlineCode code={type} links={links} className={CODE} />}
-          {value && <DefaultValue value={value} />}
+          {type === undefined || typeof type === 'string' ? (
+            <TypeAndDefault type={type} value={value} links={links} />
+          ) : (
+            type
+          )}
         </span>
       </div>
       <div className="prose-no-margin mt-1.5 text-sm text-fd-muted-foreground empty:hidden">
@@ -349,8 +370,36 @@ export function PdxFunction(props: {
   definition?: string;
   /** Documented types named in the signature, mapped to the page each is documented on. */
   links?: Links;
+  /**
+   * An overloaded function's signatures, in source order. With two or more, the band shows one at
+   * a time and a picker beside it chooses which, and every row that passes `overloads` of its own
+   * follows the choice. `definition` and `links` then hold the first overload's, for a copy of
+   * these components older than the picker.
+   */
+  overloads?: OverloadSignature[];
   children?: React.ReactNode;
 }) {
+  if (props.overloads && props.overloads.length > 1) {
+    return (
+      <PdxOverloadCard
+        name={props.name}
+        labels={props.overloads.map((overload) => overload.label)}
+        signatures={props.overloads.map((overload, index) => (
+          <InlineCode key={index} code={overload.definition} className="text-[13px]" links={overload.links} />
+        ))}
+        // the plain card clips to its radius; this one cannot, or the open list would be cut off at
+        // the card's edge, so the band rounds its own top corners instead
+        cardClassName={CARD.replace('overflow-hidden ', '')}
+        bandClassName="border-b border-fd-border bg-fd-muted/40 px-4 py-3"
+        scrollClassName={SCROLL}
+      >
+        <div className="prose-no-margin px-4 py-5 text-sm text-fd-muted-foreground empty:hidden">
+          {props.children}
+        </div>
+      </PdxOverloadCard>
+    );
+  }
+
   return (
     <figure aria-label={props.name} className={CARD}>
       {props.definition && (
@@ -455,8 +504,34 @@ export function PdxParameter(props: {
   type?: string;
   value?: string;
   links?: Links;
+  /**
+   * Inside an overloaded function's card: this parameter's type and default in each overload, in
+   * the card's order, or `null` for an overload that does not take it. The row then follows the
+   * card's picker, and is left out while an overload without it is chosen.
+   */
+  overloads?: OverloadType[];
   children?: React.ReactNode;
 }) {
+  if (props.overloads) {
+    const overloads = props.overloads;
+    return (
+      <PdxOverloadRow present={overloads.map((overload) => overload !== null)}>
+        <Row
+          name={<span className={NAME}>{props.name}</span>}
+          type={
+            <PdxOverloadSlot
+              variants={overloads.map((overload, index) => (
+                <TypeAndDefault key={index} type={overload?.type} value={overload?.value} links={overload?.links} />
+              ))}
+            />
+          }
+        >
+          {props.children}
+        </Row>
+      </PdxOverloadRow>
+    );
+  }
+
   return (
     <div data-pdx-parameter="">
       <Row
@@ -474,10 +549,16 @@ export function PdxParameter(props: {
 export function PdxReturns({
   type,
   links,
+  overloads,
   children,
 }: {
   type?: string;
   links?: Links;
+  /**
+   * Inside an overloaded function's card: the return type of each overload, in the card's order.
+   * The type then follows the card's picker.
+   */
+  overloads?: Array<{ type?: string; links?: Links }>;
   children?: React.ReactNode;
 }) {
   /*
@@ -490,7 +571,15 @@ export function PdxReturns({
       label="returns"
       meta={
         <span className={cn(SCROLL, 'ms-auto font-mono text-xs')}>
-          <InlineCode code={type ?? 'None'} links={links} />
+          {overloads ? (
+            <PdxOverloadSlot
+              variants={overloads.map((overload, index) => (
+                <InlineCode key={index} code={overload.type ?? 'None'} links={overload.links} />
+              ))}
+            />
+          ) : (
+            <InlineCode code={type ?? 'None'} links={links} />
+          )}
         </span>
       }
     >
