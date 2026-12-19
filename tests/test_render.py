@@ -518,8 +518,7 @@ def test_render_has_each_parameter_follow_the_overloads(overloaded: Path):
     assert " type=" not in strict
     assert _prop(strict, "overloads") == [None, {"type": "bool", "value": "False"}]
 
-    options = _element(page, "PdxParameter", "options")
-    assert _prop(options, "overloads") == [None, None]
+    assert 'name={"options"}' not in page
 
     returns = page[page.index("<PdxReturns", page.index('name={"search"}')) :]
     returns = returns[: returns.index(">\n")]
@@ -703,8 +702,7 @@ def test_render_has_each_constructor_row_follow_the_overloads(constructors: Path
     ]
     assert "Hosts to pool." in page[page.index(hosts) :]
 
-    options = _element(page, "PdxParameter", "options")
-    assert _prop(options, "overloads") == [None, None]
+    assert 'name={"options"}' not in page
 
 
 def test_render_writes_a_lone_constructor_overload_as_a_plain_card(constructors: Path):
@@ -730,6 +728,53 @@ def test_render_shows_the_constructor_when_one_overload_takes_nothing(constructo
         "Pool(host: str)",
     ]
     assert _prop(_element(page, "PdxParameter", "host"), "overloads") == [None, {"type": "str"}]
+
+
+def test_render_skips_the_constructor_when_no_overload_takes_anything(tmp_path: Path):
+    source = dedent('''
+        """A package."""
+
+        from typing import Any, overload
+
+        __all__ = ["Empty", "Lone"]
+
+
+        class Empty:
+            """Nothing to pass."""
+
+            @overload
+            def __init__(self) -> None: ...
+            @overload
+            def __init__(self) -> None: ...
+            def __init__(self, *args: Any) -> None: ...
+
+
+        class Lone:
+            """One overload behind a catch-all.
+
+            Args:
+                host: Where to connect.
+                options: Passed on.
+            """
+
+            @overload
+            def __init__(self, host: str) -> None: ...
+            def __init__(self, host: Any, **options: Any) -> None: ...
+    ''')
+
+    with griffe.temporary_visited_package(
+        "example", {"__init__.py": source}, docstring_parser=griffe.Parser.google
+    ) as package:
+        output = tmp_path / "out"
+        _ = Renderer(Config(output=output)).render(package, output)
+
+    empty = (output / "example" / "Empty.mdx").read_text()
+    assert "## Constructor" not in empty
+    assert "PdxConstructor" not in empty
+
+    lone = (output / "example" / "Lone.mdx").read_text()
+    assert 'name={"options"}' not in lone
+    assert 'name={"host"}' in lone
 
 
 def test_render_writes_a_constructor_without_overloads_as_before(constructors: Path):

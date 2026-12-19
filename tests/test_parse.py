@@ -670,8 +670,6 @@ def test_parse_function_lists_the_parameters_only_some_overloads_take(
         (p.name, p.annotation, p.value, p.description) for p in function.docstring.parameters
     ] == [
         ("value", "str", None, "The thing to parse."),
-        ("args", None, None, "Passed on."),
-        ("kwargs", None, None, None),
         ("encoding", None, None, "Used for bytes."),
         ("strict", None, None, "Refuse what does not parse cleanly."),
     ]
@@ -803,7 +801,6 @@ def test_parse_class_shows_an_overloaded_constructor_as_its_first_call(
     ] == [
         ("host", "str", None, "Where to connect."),
         ("timeout", "float", "1.0", "Seconds to wait."),
-        ("options", None, None, "Passed on."),
         ("hosts", None, None, "Hosts to pool."),
     ]
     assert "Only for one host." not in repr(parsed)
@@ -1051,6 +1048,57 @@ def test_parse_function_labels_each_overload_by_what_tells_it_apart(
     function = parse_function(cast(griffe.Function, module[name]))
 
     assert [overload.label for overload in function.overloads] == expected
+
+
+def test_parse_function_leaves_out_a_parameter_no_overload_takes(
+    visit: Callable[[str], griffe.Module],
+):
+    module = visit("""
+        from typing import Any, overload
+
+        @overload
+        def parse(value: str) -> int: ...
+        def parse(value: Any, *args: Any, **options: Any) -> Any:
+            \"\"\"Parse a value.
+
+            Args:
+                value: The thing to parse.
+                *args: Passed on.
+                **options: Passed on.
+            \"\"\"
+    """)
+
+    function = parse_function(cast(griffe.Function, module["parse"]))
+
+    assert [p.name for p in function.docstring.parameters] == ["value"]
+
+
+def test_parse_class_has_no_constructor_parameters_when_no_overload_takes_any(
+    visit: Callable[[str], griffe.Module],
+):
+    module = visit("""
+        from typing import Any, overload
+
+        class Client:
+            @overload
+            def __init__(self) -> None: ...
+            @overload
+            def __init__(self) -> None: ...
+            def __init__(self, *args: Any, **kwargs: Any) -> None: ...
+
+        class Lone:
+            @overload
+            def __init__(self, host: str) -> None: ...
+            def __init__(self, host: Any, **options: Any) -> None: ...
+    """)
+
+    client = parse_class(cast(griffe.Class, module["Client"]))
+    lone = parse_class(cast(griffe.Class, module["Lone"]))
+
+    assert client.constructor is not None
+    assert client.constructor.docstring.parameters == []
+    assert lone.constructor is not None
+    assert [p.name for p in lone.constructor.docstring.parameters] == ["host"]
 
 
 def test_parse_function_has_no_overloads_for_a_plain_function(

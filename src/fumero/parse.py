@@ -443,7 +443,8 @@ def _take_signature_from_overloads(
 
     The parameters are the implementation's, in its order, then any an overload takes that the
     implementation does not, in the order they first appear. One the first overload does not take
-    keeps its prose and loses its type.
+    keeps its prose and loses its type. One no overload takes, such as a catch-all `**options`
+    behind them, is left out: a caller cannot pass it, whichever overload they are reading.
 
     `keep_definition` leaves `definition` as the implementation's, for a constructor, whose page
     shows its class's definition instead.
@@ -469,7 +470,8 @@ def _take_signature_from_overloads(
         parameter.value = own.value if own else None
         parameter.types = dict(own.types) if own else {}
 
-    parsed.docstring.parameters = list(listed.values())
+    taken = {parameter.name for overload in parsed.overloads for parameter in overload.parameters}
+    parsed.docstring.parameters = [parameter for name, parameter in listed.items() if name in taken]
 
     description = parsed.docstring.returns.description if parsed.docstring.returns else None
     annotated = any(
