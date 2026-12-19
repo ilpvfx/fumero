@@ -515,6 +515,103 @@ def test_parse_function_reads_its_signature_docstring_and_source(
     assert function.source.startswith("def connect(host: str) -> None:")
 
 
+def test_parse_function_reads_each_overload_in_source_order(
+    visit: Callable[[str], griffe.Module],
+):
+    module = visit('''
+        from typing import Any, overload
+
+        @overload
+        def parse(value: str) -> int: ...
+        @overload
+        def parse(value: bytes, encoding: str = "utf-8") -> float: ...
+        def parse(value: Any, encoding: str = "utf-8") -> Any:
+            """Parse a value."""
+    ''')
+
+    function = parse_function(cast(griffe.Function, module["parse"]))
+
+    assert [overload.definition for overload in function.overloads] == [
+        "def parse(value: str) -> int",
+        "def parse(value: bytes, encoding: str = 'utf-8') -> float",
+    ]
+    first, second = function.overloads
+    assert [(p.name, p.annotation, p.value) for p in first.parameters] == [("value", "str", None)]
+    assert [(p.name, p.annotation, p.value) for p in second.parameters] == [
+        ("value", "bytes", None),
+        ("encoding", "str", "'utf-8'"),
+    ]
+    assert first.returns is not None and first.returns.annotation == "int"
+    assert second.returns is not None and second.returns.annotation == "float"
+
+
+def test_parse_function_reads_the_overloads_of_a_method_without_its_receiver(
+    visit: Callable[[str], griffe.Module],
+):
+    module = visit('''
+        from typing import overload
+
+        class Box:
+            @overload
+            def get(self, key: int) -> str: ...
+            @overload
+            def get(self, key: str) -> bytes: ...
+            def get(self, key):
+                """Get an item."""
+    ''')
+
+    box = cast(griffe.Class, module["Box"])
+    function = parse_function(box.functions["get"])
+
+    assert [overload.definition for overload in function.overloads] == [
+        "def get(key: int) -> str",
+        "def get(key: str) -> bytes",
+    ]
+    assert [p.name for p in function.overloads[0].parameters] == ["key"]
+
+
+def test_parse_function_reads_overloads_declared_in_a_stub(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    package = tmp_path / "example"
+    package.mkdir()
+    _ = (package / "__init__.py").write_text(
+        dedent('''
+            def parse(value, encoding="utf-8"):
+                """Parse a value."""
+        ''')
+    )
+    _ = (package / "__init__.pyi").write_text(
+        dedent("""
+            from typing import overload
+
+            @overload
+            def parse(value: str) -> int: ...
+            @overload
+            def parse(value: bytes, encoding: str = "utf-8") -> int: ...
+        """)
+    )
+    monkeypatch.syspath_prepend(tmp_path)
+
+    function = parse_function(cast(griffe.Function, load_module("example")["parse"]))
+
+    assert [overload.definition for overload in function.overloads] == [
+        "def parse(value: str) -> int",
+        "def parse(value: bytes, encoding: str = 'utf-8') -> int",
+    ]
+
+
+def test_parse_function_has_no_overloads_for_a_plain_function(
+    visit: Callable[[str], griffe.Module],
+):
+    module = visit('''
+        def connect(host: str) -> None:
+            """Open a connection."""
+    ''')
+
+    assert parse_function(cast(griffe.Function, module["connect"])).overloads == []
+
+
 def test_parse_docstring_takes_parameters_from_the_signature(
     visit: Callable[[str], griffe.Module],
 ):

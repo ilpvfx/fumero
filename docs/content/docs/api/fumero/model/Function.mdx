@@ -13,7 +13,7 @@ A function or a method, which are documented the same way.
 
 ## Constructor [#section-constructor-parameters]
 
-<PdxConstructor definition={"Function(name: str, docstring: ParsedDocstring, definition: str, source: str = '')"} links={{"ParsedDocstring": "/api/fumero/model/ParsedDocstring"}}>
+<PdxConstructor definition={"Function(\n    name: str,\n    docstring: ParsedDocstring,\n    definition: str,\n    source: str = '',\n    overloads: list[Overload] = list(),\n)"} links={{"ParsedDocstring": "/api/fumero/model/ParsedDocstring", "Overload": "/api/fumero/model/Overload"}}>
 
 <PdxParameter name={"name"} type={"str"}>
 The short name, not the dotted path.
@@ -30,6 +30,13 @@ parameter to a line when it is too long to read across.
 
 <PdxParameter name={"source"} type={"str"} value={"''"}>
 The function's source text, empty when it could not be read.
+</PdxParameter>
+
+<PdxParameter name={"overloads"} type={"list[Overload]"} value={"list()"} links={{"Overload": "/api/fumero/model/Overload"}}>
+The `@overload` signatures, in source order, or none for a function that is
+not overloaded. They are the function's contract, so an overloaded function's
+`definition`, parameter types and return type are taken from the first of them rather
+than from the implementation, which is often typed `Any` or not at all.
 </PdxParameter>
 
 </PdxConstructor>
@@ -88,6 +95,21 @@ parameter to a line when it is too long to read across.
 
 <PdxAttribute name={"source"} type={"str"} value={"''"}>
 The function's source text, empty when it could not be read.
+</PdxAttribute>
+
+
+<div className="absolute opacity-0 pointer-events-none">
+
+### <span className="not-prose font-mono text-[11px] text-red-600 dark:text-red-400">attr</span> overloads [#overloads]
+
+</div>
+
+
+<PdxAttribute name={"overloads"} type={"list[Overload]"} value={"field(default_factory=list)"} links={{"Overload": "/api/fumero/model/Overload"}}>
+The `@overload` signatures, in source order, or none for a function that is
+not overloaded. They are the function's contract, so an overloaded function's
+`definition`, parameter types and return type are taken from the first of them rather
+than from the implementation, which is often typed `Any` or not at all.
 </PdxAttribute>
 
 

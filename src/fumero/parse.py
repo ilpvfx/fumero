@@ -17,7 +17,7 @@ import griffe
 
 from .config import Config, Dialect
 from .error import ModuleNotFound
-from .model import Admonition, Class, Function, ParsedDocstring, Property
+from .model import Admonition, Class, Function, Overload, ParsedDocstring, Property
 
 __all__ = [
     "is_own_member",
@@ -352,6 +352,21 @@ def parse_function(function: griffe.Function) -> Function:
         docstring=parse_docstring(function),
         definition=parse_function_definition(function),
         source=source,
+        overloads=[_overload(overload) for overload in function.overloads or ()],
+    )
+
+
+def _overload(overload: griffe.Function) -> Overload:
+    """One `@overload` signature, read the way the implementation's own signature is."""
+
+    module = overload.package.name
+
+    return Overload(
+        definition=parse_function_definition(overload),
+        parameters=[
+            _parameter_property(parameter, module) for parameter in _callable_parameters(overload)
+        ],
+        returns=_return_property(overload),
     )
 
 

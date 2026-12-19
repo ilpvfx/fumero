@@ -5,6 +5,7 @@
     "Class",
     "Function",
     "Module",
+    "Overload",
     "ParsedDocstring",
     "Property"
   ]

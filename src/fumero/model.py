@@ -11,7 +11,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-__all__ = ["Admonition", "Card", "Class", "Function", "Module", "ParsedDocstring", "Property"]
+__all__ = [
+    "Admonition",
+    "Card",
+    "Class",
+    "Function",
+    "Module",
+    "Overload",
+    "ParsedDocstring",
+    "Property",
+]
 
 
 @dataclass
@@ -82,12 +91,17 @@ class Function:
         definition: The `def` line as documentation shows it: without the receiver, and wrapped one
             parameter to a line when it is too long to read across.
         source: The function's source text, empty when it could not be read.
+        overloads: The `@overload` signatures, in source order, or none for a function that is
+            not overloaded. They are the function's contract, so an overloaded function's
+            `definition`, parameter types and return type are taken from the first of them rather
+            than from the implementation, which is often typed `Any` or not at all.
     """
 
     name: str
     docstring: ParsedDocstring
     definition: str
     source: str = ""
+    overloads: list[Overload] = field(default_factory=list)
 
 
 @dataclass
@@ -111,6 +125,28 @@ class Module:
     classes: list[Class] = field(default_factory=list)
     functions: list[Function] = field(default_factory=list)
     modules: list[Card] = field(default_factory=list)
+
+
+@dataclass
+class Overload:
+    """One `@overload` signature of a function.
+
+    Only the signature: an overloaded function is described once, by its implementation's
+    docstring, and a docstring written on an overload is not read.
+
+    Attributes:
+        definition: The `def` line, written and wrapped as [`Function`]'s is.
+        label: What the overload is called where a reader picks between them: the name and the
+            parameters that tell it apart from the other overloads.
+        parameters: The parameters a caller passes, typed and defaulted as this overload declares
+            them, with no prose.
+        returns: The return type, or `None` when this overload does not annotate one.
+    """
+
+    definition: str
+    label: str = ""
+    parameters: list[Property] = field(default_factory=list)
+    returns: Property | None = None
 
 
 @dataclass
