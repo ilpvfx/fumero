@@ -64,13 +64,23 @@ parameter types become the first overload's, `Class.constructor.overloads` is fi
 page gains the picker once the site re-runs `fumero init`. Classes without an overloaded
 constructor are unaffected. The changelog entry says to re-run `fumero init`.
 
+**Parameters no overload takes, everywhere.** For any overloaded function, method or constructor, a
+parameter that no overload takes, such as a catch-all `*args` or `**options` behind the overloads, is
+left out of its parameter list and its page, with one overload or several. A caller cannot pass it
+whichever overload they read. This changes what the function-overloads feature doc records, that
+such a parameter stays in the list and is hidden by the picker: it is no longer in
+`docstring.parameters`, no longer written into the MDX, and so no longer listed by older
+components, nor under a function or constructor with a single overload. Functions, methods and
+constructors without overloads are unaffected.
+
 ## Constraints
 - No new dependencies, Python or npm.
 - A class whose constructor is not overloaded renders no client component, and its generated MDX
   is byte-identical to what fumero writes today.
 
 ## Non-goals
-- Overloaded methods, which the function-overloads feature already covers, are not changed.
+- Overloaded functions and methods, which the function-overloads feature already covers, are not
+  otherwise changed: only the parameters no overload takes are left out, as Behavior says.
 - Linking to or remembering a selected overload. Seeded as
   `docs/sdlight/seeds/overload-deep-links.md`.
 - A constructor inherited from a base class: fumero's choice of which constructor to document is
@@ -103,6 +113,9 @@ constructor are unaffected. The changelog entry says to re-run `fumero init`.
 13. The `PdxConstructor` page in the docs site describes the `overloads` prop and shows an
     overloaded example with a working picker.
 14. No new entries in `pyproject.toml` dependencies or `docs/package.json`.
+15. An overloaded function, method or constructor whose implementation takes a parameter no
+    overload takes, with one overload or several, does not list it in its parameters or on its
+    page.
 
 ## Open questions
 None.

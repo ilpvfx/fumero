@@ -43,6 +43,8 @@ and labels, was set aside: it would duplicate `Overload` for no gain.
 - A12 pytest, ruff check, ruff format --check, ty check and the docs build pass; tests cover A1, A3, A4, A5, A6, A7, A8, A9, A10 (Steps 1 to 5)
 - A13 `PdxConstructor` docs page describes `overloads` and shows a working picker (Step 4)
 - A14 No new entries in `pyproject.toml` dependencies or `docs/package.json` (Step 5)
+- B9 Parameters no overload takes are left out for functions, methods and constructors (Step 7)
+- A15 Such a parameter is not listed, with one overload or several (Step 7)
 
 ## Steps
 
@@ -169,7 +171,7 @@ unchanged. All four checks pass, and `uv run fumero generate fumero` leaves the 
 Change: `_take_signature_from_overloads` in `src/fumero/parse.py` drops a parameter no overload takes,
 and its docstring says so. The section condition in `class.mdx.jinja` then needs no change.
 
-Closes: B4, B6, B7.
+Closes: B4, B6, B7, B9, A15.
 
 ## Decisions
 - 2026-12-19: Commit on the existing `feat/overloaded-constructors` branch, the top of the
@@ -198,6 +200,9 @@ Closes: B4, B6, B7.
   overloads. This reverses the function-overloads decision that kept such parameters in the model,
   and with it the Constructor section is skipped when no overload takes a parameter (Step 7).
 - 2026-12-20 (final review): "Old components" in B7 means the released components on `main`.
+- 2026-12-20 (second final review): The spec is amended to sanction leaving out parameters no
+  overload takes for functions and methods as well (a Behavior paragraph, a narrowed Non-goal, and
+  A15), which Step 7 closes.
 
 ## Risks
 None open.
