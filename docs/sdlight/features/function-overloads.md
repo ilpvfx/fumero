@@ -42,9 +42,10 @@ One table of contents entry and one anchor per function, as before, and the sour
 asked for, is the implementation's.
 
 **What a reader sees.** The signature band shows the selected overload, the first when the page
-loads, server-rendered. An `overload N of M` button sits to the right of the signature; it opens a
-list of the labels, and closes on a choice, a click outside it, or Escape. A signature line wider
-than the space left of the button scrolls sideways inside the band. Choosing an overload swaps the
+loads, server-rendered. To the right of the signature sits a row of numbered buttons, one per
+overload, with the selected one highlighted; each button's tooltip and accessible name is its
+label. Nothing opens over the card. A signature line wider than the space left of the buttons
+scrolls sideways inside the band. Choosing an overload swaps the
 signature, each row's type and default, and the return type; a row whose parameter the chosen
 overload does not take is left out, with the rules between the remaining rows intact.
 

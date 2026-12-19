@@ -387,9 +387,7 @@ export function PdxFunction(props: {
         signatures={props.overloads.map((overload, index) => (
           <InlineCode key={index} code={overload.definition} className="text-[13px]" links={overload.links} />
         ))}
-        // the plain card clips to its radius; this one cannot, or the open list would be cut off at
-        // the card's edge, so the band rounds its own top corners instead
-        cardClassName={CARD.replace('overflow-hidden ', '')}
+        cardClassName={CARD}
         bandClassName="border-b border-fd-border bg-fd-muted/40 px-4 py-3"
         scrollClassName={SCROLL}
       >

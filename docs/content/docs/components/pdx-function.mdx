@@ -133,8 +133,9 @@ unlabelled figure.
 </Tabs>
 
 A function with two or more `@overload` signatures shows one at a time. The picker beside the
-signature chooses which, and lists each overload by the parameters that tell it apart from the
-others. The implementation's own signature, which is often typed `Any`, is not shown.
+signature is a row of numbered buttons, one per overload, that chooses which. Each button's tooltip
+and accessible name is its `label`, the parameters that tell that overload apart from the others.
+The implementation's own signature, which is often typed `Any`, is not shown.
 
 The rows inside the card follow the picker when they are given `overloads` of their own: each
 [`PdxParameter`](/components/pdx-parameter) shows the chosen overload's type and default, and is

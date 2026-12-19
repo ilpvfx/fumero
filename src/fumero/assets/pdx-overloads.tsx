@@ -16,7 +16,6 @@
  * overload reads it through `PdxOverloadSlot` or `PdxOverloadRow`.
  */
 import * as React from 'react';
-import { Check, ChevronDown } from 'lucide-react';
 
 const Selected = React.createContext(0);
 
@@ -30,11 +29,16 @@ function cn(...parts: Array<string | false | undefined>): string {
  * Laid out like `PdxFunction`'s card, which it stands in for. The signature keeps the band's width
  * less the picker's, and scrolls sideways inside it when a line is wider, rather than running
  * under the picker.
+ *
+ * The picker is a row of numbered buttons, one per overload. The band already shows the whole of
+ * the chosen signature, so a button needs only say which overload it is; its label, the parameters
+ * that tell it apart, is its tooltip and what a screen reader announces. Nothing opens over the
+ * card, so a long label costs no width.
  */
 export function PdxOverloadCard(props: {
   /** Names the card for a screen reader, as on `PdxFunction`. */
   name: string;
-  /** What each overload is called in the list, in source order. */
+  /** What each overload is called, in source order: each button's tooltip and accessible name. */
   labels: string[];
   /** Each overload's signature, already highlighted. */
   signatures: React.ReactNode[];
@@ -45,70 +49,34 @@ export function PdxOverloadCard(props: {
   children?: React.ReactNode;
 }) {
   const [selected, setSelected] = React.useState(0);
-  const [open, setOpen] = React.useState(false);
-  const picker = React.useRef<HTMLDivElement>(null);
-  const list = React.useId();
-
-  React.useEffect(() => {
-    if (!open) return;
-
-    const outside = (event: PointerEvent) => {
-      if (!picker.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('keydown', escape);
-    return () => {
-      document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('keydown', escape);
-    };
-  }, [open]);
 
   return (
     <Selected.Provider value={selected}>
-      {/* not `overflow-hidden` like the plain card: the list hangs below the band, over the body */}
       <figure aria-label={props.name} className={props.cardClassName}>
-        <div className={cn(props.bandClassName, 'flex items-start gap-3 rounded-t-lg')}>
+        <div className={cn(props.bandClassName, 'flex items-start gap-3')}>
           <div className={cn(props.scrollClassName, 'flex-1')}>{props.signatures[selected]}</div>
-          <div ref={picker} className="not-prose relative shrink-0">
-            <button
-              type="button"
-              aria-haspopup="listbox"
-              aria-expanded={open}
-              aria-controls={list}
-              onClick={() => setOpen(!open)}
-              className="inline-flex items-center gap-1 rounded-md border border-fd-border bg-fd-card px-2 py-0.5 font-mono text-[11px] text-fd-muted-foreground transition-colors hover:text-fd-foreground"
-            >
-              overload {selected + 1} of {props.labels.length}
-              <ChevronDown className="size-3" />
-            </button>
-            {open && (
-              <ul
-                id={list}
-                role="listbox"
-                aria-label={`overloads of ${props.name}`}
-                className="absolute end-0 top-full z-10 mt-1 min-w-max overflow-hidden rounded-md border border-fd-border bg-fd-popover py-1 shadow-md"
+          <div
+            role="group"
+            aria-label={`overloads of ${props.name}`}
+            className="not-prose inline-flex h-6 shrink-0 overflow-hidden rounded-md border border-fd-border bg-fd-card font-mono text-[11px] leading-none text-fd-muted-foreground"
+          >
+            {props.labels.map((label, index) => (
+              <button
+                key={index}
+                type="button"
+                title={label}
+                aria-label={label}
+                aria-pressed={index === selected}
+                onClick={() => setSelected(index)}
+                className={cn(
+                  'inline-flex h-full min-w-6 items-center justify-center px-2 transition-colors hover:text-fd-foreground',
+                  index > 0 && 'border-s border-fd-border',
+                  index === selected && 'bg-fd-accent text-fd-foreground',
+                )}
               >
-                {props.labels.map((label, index) => (
-                  <li key={index} role="option" aria-selected={index === selected}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelected(index);
-                        setOpen(false);
-                      }}
-                      className="flex w-full items-center gap-2 px-3 py-1.5 text-start font-mono text-xs text-fd-muted-foreground hover:bg-fd-accent hover:text-fd-accent-foreground"
-                    >
-                      <Check className={cn('size-3', index !== selected && 'invisible')} />
-                      {label}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+                {index + 1}
+              </button>
+            ))}
           </div>
         </div>
         {props.children}
