@@ -321,7 +321,7 @@ def parse_class(cls: griffe.Class, config: Config | None = None) -> Class:
         if not attribute.name.startswith("_") and not config.excludes(attribute)
     ]
 
-    constructor = _constructor(cls, attributes)
+    constructor = _constructor(cls, docstring.parameters, attributes)
 
     return Class(
         name=cls.name,
@@ -508,7 +508,9 @@ def _parameter_descriptions(parent: griffe.Class | griffe.Function) -> dict[str,
     }
 
 
-def _constructor(cls: griffe.Class, attributes: list[Property]) -> Function | None:
+def _constructor(
+    cls: griffe.Class, documented: list[Property], attributes: list[Property]
+) -> Function | None:
     """`__init__` or `__new__`, with the descriptions the class docstring gave its parameters.
 
     Google style documents constructor arguments on the class rather than on `__init__`, and a
@@ -520,7 +522,8 @@ def _constructor(cls: griffe.Class, attributes: list[Property]) -> Function | No
     keeping the two copies in step. An explicit `Args:` still wins where there is one.
 
     An overloaded constructor is read with its overloads, each written as a call named after the
-    class. A parameter only an overload takes is described the same way as any other.
+    class. A parameter only an overload takes is missing from `documented`, which follows the
+    implementation's signature, so its prose is read from the class docstring itself.
     """
 
     member = _constructor_member(cls)
@@ -530,7 +533,18 @@ def _constructor(cls: griffe.Class, attributes: list[Property]) -> Function | No
     function = _function(member, call=cls.name)
 
     descriptions = {entry.name: entry.description for entry in attributes if entry.description}
-    descriptions.update({name: text for name, text in _parameter_descriptions(cls).items() if text})
+    descriptions.update(
+        {entry.name: entry.description for entry in documented if entry.description}
+    )
+
+    implemented = {parameter.name for parameter in _callable_parameters(member)}
+    descriptions.update(
+        {
+            name: text
+            for name, text in _parameter_descriptions(cls).items()
+            if text and name not in implemented
+        }
+    )
 
     for parameter in function.docstring.parameters:
         if parameter.description is None:

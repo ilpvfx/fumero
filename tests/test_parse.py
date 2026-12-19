@@ -907,6 +907,35 @@ def test_parse_class_reads_constructor_overloads_declared_in_a_stub(
     assert parsed.constructor.docstring.parameters[0].description == "Where to connect."
 
 
+@pytest.mark.parametrize("heading", ["Other Parameters:", "Keyword Args:"])
+def test_parse_class_takes_constructor_prose_from_the_last_parameter_section(
+    visit: Callable[[str], griffe.Module], heading: str
+):
+    # what fumero has always done for a class without overloads: the later section is the one the
+    # rows are described from, and changing that would change pages that never had overloads
+    module = visit(f'''
+        class TwoSections:
+            """Two sections.
+
+            Args:
+                a: First.
+
+            {heading}
+                b: Second.
+            """
+
+            def __init__(self, a, b=0) -> None: ...
+    ''')
+
+    parsed = parse_class(cast(griffe.Class, module["TwoSections"]))
+
+    assert parsed.constructor is not None
+    assert [(p.name, p.description) for p in parsed.constructor.docstring.parameters] == [
+        ("a", None),
+        ("b", "Second."),
+    ]
+
+
 def test_parse_class_keeps_the_order_constructor_prose_is_taken_in(
     visit: Callable[[str], griffe.Module],
 ):
