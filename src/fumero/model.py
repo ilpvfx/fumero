@@ -135,12 +135,14 @@ class Overload:
     docstring, and a docstring written on an overload is not read.
 
     Attributes:
-        definition: The `def` line, written and wrapped as [`Function`]'s is.
+        definition: The `def` line, written and wrapped as [`Function`]'s is. For a constructor's
+            overload, the call that builds one instead, written as [`Class`]'s `definition` is.
         label: What the overload is called where a reader picks between them: the name and the
             parameters that tell it apart from the other overloads.
         parameters: The parameters a caller passes, typed and defaulted as this overload declares
             them, with no prose.
-        returns: The return type, or `None` when this overload does not annotate one.
+        returns: The return type, or `None` when this overload does not annotate one, and for a
+            constructor's, which a call shows no return type for.
     """
 
     definition: str

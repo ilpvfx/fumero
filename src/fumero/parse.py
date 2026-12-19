@@ -321,11 +321,16 @@ def parse_class(cls: griffe.Class, config: Config | None = None) -> Class:
         if not attribute.name.startswith("_") and not config.excludes(attribute)
     ]
 
+    constructor = _constructor(cls, attributes)
+
     return Class(
         name=cls.name,
         docstring=docstring,
-        definition=parse_class_definition(cls),
-        constructor=_constructor(cls, docstring.parameters, attributes),
+        # an overloaded constructor is shown by its overloads, the first of them until one is picked
+        definition=constructor.overloads[0].definition
+        if constructor is not None and constructor.overloads
+        else parse_class_definition(cls),
+        constructor=constructor,
         attributes=attributes,
         functions=sorted(functions, key=lambda function: function.name),
         classes=sorted(classes, key=lambda nested: nested.name),
@@ -342,14 +347,16 @@ def parse_function(function: griffe.Function) -> Function:
         The parsed function. Its source is empty when the file it came from cannot be read.
     """
 
-    return _function(function, read_overloads=True)
+    return _function(function)
 
 
-def _function(function: griffe.Function, *, read_overloads: bool) -> Function:
-    """[`parse_function`], with the overloads left unread when `read_overloads` is false.
+def _function(function: griffe.Function, call: str | None = None) -> Function:
+    """[`parse_function`], reading the overloads of a constructor as calls when `call` is given.
 
-    A constructor is read without them: an overloaded `__init__` is documented from its
-    implementation, as it always was, until class pages learn to show overloads.
+    A class page shows its constructor as the call that builds one, `Client(host: str)`, rather
+    than as `def __init__`, so each overload of a constructor is written that way too, named after
+    the class `call` names, and with no return type. The constructor's own `definition` stays the
+    implementation's: the page shows the class's definition and the overloads' calls, never it.
     """
 
     try:
@@ -362,14 +369,12 @@ def _function(function: griffe.Function, *, read_overloads: bool) -> Function:
         docstring=parse_docstring(function),
         definition=parse_function_definition(function),
         source=source,
-        overloads=[_overload(overload) for overload in function.overloads or ()]
-        if read_overloads
-        else [],
+        overloads=[_overload(overload, call) for overload in function.overloads or ()],
     )
 
     if parsed.overloads:
-        _label_overloads(parsed.name, parsed.overloads)
-        _take_signature_from_overloads(parsed, function)
+        _label_overloads(call or parsed.name, parsed.overloads)
+        _take_signature_from_overloads(parsed, function, keep_definition=call is not None)
 
     return parsed
 
@@ -402,21 +407,33 @@ def _label_overloads(name: str, overloads: list[Overload]) -> None:
         overload.label = f"{name}({', '.join(parts)})"
 
 
-def _overload(overload: griffe.Function) -> Overload:
-    """One `@overload` signature, read the way the implementation's own signature is."""
+def _overload(overload: griffe.Function, call: str | None = None) -> Overload:
+    """One `@overload` signature, read the way the implementation's own signature is.
+
+    With `call`, it is a constructor's: written as the call that builds one, with no return type.
+    """
 
     module = overload.package.name
+    parameters = [
+        _parameter_property(parameter, module) for parameter in _callable_parameters(overload)
+    ]
+
+    if call is not None:
+        return Overload(
+            definition=_definition(f"{call}(", _parameter_parts(overload), "", 84),
+            parameters=parameters,
+        )
 
     return Overload(
         definition=parse_function_definition(overload),
-        parameters=[
-            _parameter_property(parameter, module) for parameter in _callable_parameters(overload)
-        ],
+        parameters=parameters,
         returns=_return_property(overload),
     )
 
 
-def _take_signature_from_overloads(parsed: Function, function: griffe.Function) -> None:
+def _take_signature_from_overloads(
+    parsed: Function, function: griffe.Function, *, keep_definition: bool = False
+) -> None:
     """Show an overloaded function as its first overload, keeping the implementation's prose.
 
     The overloads are the contract a caller reads, and the implementation behind them is usually
@@ -427,10 +444,14 @@ def _take_signature_from_overloads(parsed: Function, function: griffe.Function) 
     The parameters are the implementation's, in its order, then any an overload takes that the
     implementation does not, in the order they first appear. One the first overload does not take
     keeps its prose and loses its type.
+
+    `keep_definition` leaves `definition` as the implementation's, for a constructor, whose page
+    shows its class's definition instead.
     """
 
     first = parsed.overloads[0]
-    parsed.definition = first.definition
+    if not keep_definition:
+        parsed.definition = first.definition
 
     described = _parameter_descriptions(function)
     listed = {parameter.name: parameter for parameter in parsed.docstring.parameters}
@@ -469,23 +490,25 @@ def _take_signature_from_overloads(parsed: Function, function: griffe.Function) 
     )
 
 
-def _parameter_descriptions(function: griffe.Function) -> dict[str, str]:
-    """The prose each `Args:` entry gives, by parameter name, without the stars of `*args`."""
+def _parameter_descriptions(parent: griffe.Class | griffe.Function) -> dict[str, str]:
+    """The prose each `Args:` entry gives, by parameter name, without the stars of `*args`.
 
-    if not function.docstring:
+    Read from the docstring itself rather than through the signature, so an entry for a parameter
+    only an overload takes is found too.
+    """
+
+    if not parent.docstring:
         return {}
 
     return {
         entry.name.lstrip("*"): entry.description
-        for section in function.docstring.parsed
+        for section in parent.docstring.parsed
         if isinstance(section, griffe.DocstringSectionParameters)
         for entry in section.value
     }
 
 
-def _constructor(
-    cls: griffe.Class, documented: list[Property], attributes: list[Property]
-) -> Function | None:
+def _constructor(cls: griffe.Class, attributes: list[Property]) -> Function | None:
     """`__init__` or `__new__`, with the descriptions the class docstring gave its parameters.
 
     Google style documents constructor arguments on the class rather than on `__init__`, and a
@@ -495,18 +518,19 @@ def _constructor(
     A dataclass field is both an attribute and a constructor parameter, so an `Attributes:` entry
     describes the parameter of the same name. That saves writing each description twice and then
     keeping the two copies in step. An explicit `Args:` still wins where there is one.
+
+    An overloaded constructor is read with its overloads, each written as a call named after the
+    class. A parameter only an overload takes is described the same way as any other.
     """
 
     member = _constructor_member(cls)
     if member is None:
         return None
 
-    function = _function(member, read_overloads=False)
+    function = _function(member, call=cls.name)
 
     descriptions = {entry.name: entry.description for entry in attributes if entry.description}
-    descriptions.update(
-        {entry.name: entry.description for entry in documented if entry.description}
-    )
+    descriptions.update({name: text for name, text in _parameter_descriptions(cls).items() if text})
 
     for parameter in function.docstring.parameters:
         if parameter.description is None:
