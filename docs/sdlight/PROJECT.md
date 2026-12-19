@@ -24,4 +24,4 @@ server, except the overload picker in `pdx-overloads.tsx`, the one client compon
 the CLI that ties it together. The docs site in `docs/` renders fumero's own reference.
 
 ## Open threads
-None.
+- Overloaded constructors: in spec, see [specs/overloaded-constructors.md](specs/overloaded-constructors.md).
