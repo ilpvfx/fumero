@@ -368,9 +368,38 @@ def _function(function: griffe.Function, *, read_overloads: bool) -> Function:
     )
 
     if parsed.overloads:
+        _label_overloads(parsed.name, parsed.overloads)
         _take_signature_from_overloads(parsed, function)
 
     return parsed
+
+
+def _label_overloads(name: str, overloads: list[Overload]) -> None:
+    """Name each overload by the parameters that tell it apart from the others.
+
+    A parameter tells overloads apart when they annotate it differently, or when only some of them
+    take it. Each label lists the ones its overload takes, as `name: type`. An overload that takes
+    none of them, or a set of overloads that differ only in what they return, is labelled with all
+    of its parameters instead, since a reader still has to tell one entry from the next.
+    """
+
+    annotations: dict[str, set[str | None]] = {}
+    takers: dict[str, int] = {}
+    for overload in overloads:
+        for parameter in overload.parameters:
+            annotations.setdefault(parameter.name, set()).add(parameter.annotation)
+            takers[parameter.name] = takers.get(parameter.name, 0) + 1
+
+    distinguishing = {
+        parameter
+        for parameter, written in annotations.items()
+        if len(written) > 1 or takers[parameter] < len(overloads)
+    }
+
+    for overload in overloads:
+        own = [p for p in overload.parameters if p.name in distinguishing] or overload.parameters
+        parts = [f"{p.name}: {p.annotation}" if p.annotation else p.name for p in own]
+        overload.label = f"{name}({', '.join(parts)})"
 
 
 def _overload(overload: griffe.Function) -> Overload:

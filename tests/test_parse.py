@@ -779,6 +779,66 @@ def test_parse_class_reads_an_overloaded_constructor_from_its_implementation(
     assert [p.annotation for p in parsed.constructor.docstring.parameters] == ["int | str"]
 
 
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        pytest.param(
+            """
+            @overload
+            def search(text: str, limit: int = 10) -> list[str]: ...
+            @overload
+            def search(text: Iterable[str], limit: int = 10) -> list[list[str]]: ...
+            """,
+            ["search(text: str)", "search(text: Iterable[str])"],
+            id="a parameter typed differently",
+        ),
+        pytest.param(
+            """
+            @overload
+            def parse(value: str) -> int: ...
+            @overload
+            def parse(value: bytes, encoding: str = "utf-8") -> int: ...
+            """,
+            ["parse(value: str)", "parse(value: bytes, encoding: str)"],
+            id="a parameter only one takes",
+        ),
+        pytest.param(
+            """
+            @overload
+            def read(path: str) -> str: ...
+            @overload
+            def read(path: str, binary: bool) -> bytes: ...
+            """,
+            ["read(path: str)", "read(binary: bool)"],
+            id="an overload that takes none of what tells them apart",
+        ),
+        pytest.param(
+            """
+            @overload
+            def load(path: str, lazy: bool) -> str: ...
+            @overload
+            def load(path: str, lazy: bool) -> bytes: ...
+            """,
+            ["load(path: str, lazy: bool)", "load(path: str, lazy: bool)"],
+            id="overloads that differ only in what they return",
+        ),
+    ],
+)
+def test_parse_function_labels_each_overload_by_what_tells_it_apart(
+    visit: Callable[[str], griffe.Module], source: str, expected: list[str]
+):
+    name = expected[0].split("(")[0]
+    module = visit(
+        "from collections.abc import Iterable\nfrom typing import overload\n"
+        + dedent(source)
+        + f"def {name}(*args, **kwargs): ...\n"
+    )
+
+    function = parse_function(cast(griffe.Function, module[name]))
+
+    assert [overload.label for overload in function.overloads] == expected
+
+
 def test_parse_function_has_no_overloads_for_a_plain_function(
     visit: Callable[[str], griffe.Module],
 ):
