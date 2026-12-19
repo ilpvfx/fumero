@@ -234,10 +234,11 @@ The files written, and any links that did not resolve.
 
 <PdxFunction name={"init"} definition={"def init(directory: Path | str) -> list[Path]"}>
 
-Write both files into `directory`, creating it and its parents as needed.
+Write the three files into `directory`, creating it and its parents as needed.
 
-The names are fumero's to choose, since the pages import the components by name and the two
-files are installed together and edited together.
+The names are fumero's to choose, since the pages import the components by name, the
+components import the picker by name, and the files are installed together and edited
+together.
 
 Overwrites whatever is already there, so point it at a directory your docs app owns.
 
@@ -245,7 +246,8 @@ Overwrites whatever is already there, so point it at a directory your docs app o
 ```python
 init("src/components/mdx")
 # [PosixPath('src/components/mdx/pdx-components.tsx'),
-#  PosixPath('src/components/mdx/pdx-plugin.tsx')]
+#  PosixPath('src/components/mdx/pdx-plugin.tsx'),
+#  PosixPath('src/components/mdx/pdx-overloads.tsx')]
 ```
 
 

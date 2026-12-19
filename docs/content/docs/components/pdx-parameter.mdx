@@ -62,6 +62,11 @@ with the value it introduces.
 and the component splices links into the highlighted tokens so the surrounding colour survives.
 Names absent from the map are left as plain type text.
 
+Inside an overloaded function's card, `overloads` gives the parameter's type and default in each
+overload, or `null` for one that does not take it. The row then follows the card's picker, and is
+left out while an overload without it is chosen. See
+[overloads on `PdxFunction`](/components/pdx-function#overloads).
+
 Long types scroll rather than truncate. An ellipsis silently eats the tail of a type, while
 scrolling keeps every character reachable and stays on one line.
 
@@ -90,6 +95,11 @@ One parameter: a name, a type, a default, and a description. Rendered as a row i
     links: {
       type: 'Record<string, string>',
       description: 'Type names in the annotation, mapped to the page documenting each.',
+    },
+    overloads: {
+      type: 'Array<{ type?: string; value?: string; links?: Record<string, string> } | null>',
+      description:
+        'In an overloaded function\'s card: the type and default in each overload, or null where one does not take the parameter. type and value then hold the first overload\'s.',
     },
     children: {
       type: 'ReactNode',

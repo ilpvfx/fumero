@@ -74,7 +74,7 @@
 {% macro render_function(function, with_source=False, kind="func") -%}
 {{ toc_heading(kind, function.name) }}
 
-<PdxFunction {{ jsx_props(name=function.name, definition=(function.definition | shorten), links=signature_links(function.docstring)) }}>
+<PdxFunction {{ jsx_props(name=function.name, definition=(function.definition | shorten), links=signature_links(function.docstring), overloads=overload_signatures(function)) }}>
 
 {{ function.docstring.description | encode }}
 
@@ -114,10 +114,10 @@
 </PdxSource>
 {% endif %}
 {% if function.docstring.parameters %}
-{{ render_parameters(function.docstring.parameters) }}
+{{ render_parameters(function.docstring.parameters, function) }}
 {% endif %}
 {% if function.docstring.returns %}
-<PdxReturns {{ jsx_props(type=(function.docstring.returns.annotation | shorten), links=links_for(function.docstring.returns.types)) }}>
+<PdxReturns {{ jsx_props(type=(function.docstring.returns.annotation | shorten), links=links_for(function.docstring.returns.types), overloads=return_overloads(function)) }}>
 {{ function.docstring.returns.description | encode }}
 </PdxReturns>
 {% endif %}
@@ -126,18 +126,19 @@
 {%- endmacro %}
 
 {# The rows alone. A member card captions them `parameters`; a class page heads them with a
-   section of its own, so the wrapper is the caller's to choose. #}
-{% macro parameter_rows(parameters) -%}
+   section of its own, so the wrapper is the caller's to choose. `function` is given for a member
+   card only, so that an overloaded function's rows follow its picker; a constructor's never do. #}
+{% macro parameter_rows(parameters, function=None) -%}
 {% for parameter in parameters %}
-<PdxParameter {{ jsx_props(name=parameter.name, type=(parameter.annotation | shorten), value=parameter.value, links=links_for(parameter.types)) }}>
+<PdxParameter {{ jsx_props(name=parameter.name, type=(parameter.annotation | shorten), value=parameter.value, links=links_for(parameter.types), overloads=parameter_overloads(function, parameter)) }}>
 {{ parameter.description | encode }}
 </PdxParameter>
 {% endfor %}
 {%- endmacro %}
 
-{% macro render_parameters(parameters) -%}
+{% macro render_parameters(parameters, function=None) -%}
 <PdxParameters>
-{{ parameter_rows(parameters) }}
+{{ parameter_rows(parameters, function) }}
 </PdxParameters>
 {%- endmacro %}
 

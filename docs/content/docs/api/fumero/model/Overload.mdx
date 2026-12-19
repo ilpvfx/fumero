@@ -1,0 +1,101 @@
+---
+title: Overload
+_fumero: { kind: class }
+---
+
+
+
+
+
+One `@overload` signature of a function.
+
+Only the signature: an overloaded function is described once, by its implementation's
+docstring, and a docstring written on an overload is not read.
+
+
+
+## Constructor [#section-constructor-parameters]
+
+<PdxConstructor definition={"Overload(\n    definition: str,\n    label: str = '',\n    parameters: list[Property] = list(),\n    returns: Property | None = None,\n)"} links={{"Property": "/api/fumero/model/Property"}}>
+
+<PdxParameter name={"definition"} type={"str"}>
+The `def` line, written and wrapped as <PdxRef href="/api/fumero/model/Function">Function</PdxRef>'s is.
+</PdxParameter>
+
+<PdxParameter name={"label"} type={"str"} value={"''"}>
+What the overload is called where a reader picks between them: the name and the
+parameters that tell it apart from the other overloads.
+</PdxParameter>
+
+<PdxParameter name={"parameters"} type={"list[Property]"} value={"list()"} links={{"Property": "/api/fumero/model/Property"}}>
+The parameters a caller passes, typed and defaulted as this overload declares
+them, with no prose.
+</PdxParameter>
+
+<PdxParameter name={"returns"} type={"Property | None"} value={"None"} links={{"Property": "/api/fumero/model/Property"}}>
+The return type, or `None` when this overload does not annotate one.
+</PdxParameter>
+
+</PdxConstructor>
+
+
+
+
+
+## Attributes [#section-attributes]
+
+<PdxAttributes>
+
+<div className="absolute opacity-0 pointer-events-none">
+
+### <span className="not-prose font-mono text-[11px] text-red-600 dark:text-red-400">attr</span> definition [#definition]
+
+</div>
+
+
+<PdxAttribute name={"definition"} type={"str"}>
+The `def` line, written and wrapped as <PdxRef href="/api/fumero/model/Function">Function</PdxRef>'s is.
+</PdxAttribute>
+
+
+<div className="absolute opacity-0 pointer-events-none">
+
+### <span className="not-prose font-mono text-[11px] text-red-600 dark:text-red-400">attr</span> label [#label]
+
+</div>
+
+
+<PdxAttribute name={"label"} type={"str"} value={"''"}>
+What the overload is called where a reader picks between them: the name and the
+parameters that tell it apart from the other overloads.
+</PdxAttribute>
+
+
+<div className="absolute opacity-0 pointer-events-none">
+
+### <span className="not-prose font-mono text-[11px] text-red-600 dark:text-red-400">attr</span> parameters [#parameters]
+
+</div>
+
+
+<PdxAttribute name={"parameters"} type={"list[Property]"} value={"field(default_factory=list)"} links={{"Property": "/api/fumero/model/Property"}}>
+The parameters a caller passes, typed and defaulted as this overload declares
+them, with no prose.
+</PdxAttribute>
+
+
+<div className="absolute opacity-0 pointer-events-none">
+
+### <span className="not-prose font-mono text-[11px] text-red-600 dark:text-red-400">attr</span> returns [#returns]
+
+</div>
+
+
+<PdxAttribute name={"returns"} type={"Property | None"} value={"None"} links={{"Property": "/api/fumero/model/Property"}}>
+The return type, or `None` when this overload does not annotate one.
+</PdxAttribute>
+
+
+</PdxAttributes>
+
+

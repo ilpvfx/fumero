@@ -37,6 +37,9 @@ introducing it, with empty space between the two.
 It keeps the right-hand column every other type on the card sits in, so the types down a card
 still line up.
 
+Inside an overloaded function's card, `overloads` gives the return type of each overload, and the
+type follows the card's picker. See [overloads on `PdxFunction`](/components/pdx-function#overloads).
+
 ## API Reference
 
 `PdxReturns`
@@ -53,6 +56,11 @@ since a return has no name to fill the column a parameter's would.
     links: {
       type: 'Record<string, string>',
       description: 'Type names in the annotation, mapped to the page documenting each.',
+    },
+    overloads: {
+      type: 'Array<{ type?: string; links?: Record<string, string> }>',
+      description:
+        'In an overloaded function\'s card: the return type of each overload. type then holds the first overload\'s.',
     },
     children: {
       type: 'ReactNode',

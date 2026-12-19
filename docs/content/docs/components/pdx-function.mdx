@@ -60,6 +60,93 @@ being documented.
 `name` is not displayed. It labels the card for a screen reader, which would otherwise meet an
 unlabelled figure.
 
+## Overloads
+
+<Tabs items={['Preview', 'Code']}>
+
+<Tab value="Preview">
+
+<div className="[&>*]:my-0">
+  <PdxFunction
+    name={"parse"}
+    definition={"def parse(value: str) -> int"}
+    overloads={[
+      { definition: "def parse(value: str) -> int", label: "parse(value: str)" },
+      {
+        definition: "def parse(value: bytes, encoding: str = 'utf-8') -> float",
+        label: "parse(value: bytes, encoding: str)",
+      },
+    ]}
+  >
+    Parse a value into a number.
+
+    <PdxParameters>
+      <PdxParameter name={"value"} type={"str"} overloads={[{ type: "str" }, { type: "bytes" }]}>
+        The text or bytes to parse.
+      </PdxParameter>
+      <PdxParameter name={"encoding"} overloads={[null, { type: "str", value: "'utf-8'" }]}>
+        How to decode bytes.
+      </PdxParameter>
+    </PdxParameters>
+
+    <PdxReturns type={"int"} overloads={[{ type: "int" }, { type: "float" }]}>
+      The number parsed.
+    </PdxReturns>
+  </PdxFunction>
+</div>
+
+</Tab>
+
+<Tab value="Code">
+
+```tsx
+<PdxFunction
+  name={"parse"}
+  definition={"def parse(value: str) -> int"}
+  overloads={[
+    { definition: "def parse(value: str) -> int", label: "parse(value: str)" },
+    {
+      definition: "def parse(value: bytes, encoding: str = 'utf-8') -> float",
+      label: "parse(value: bytes, encoding: str)",
+    },
+  ]}
+>
+  Parse a value into a number.
+
+  <PdxParameters>
+    <PdxParameter name={"value"} type={"str"} overloads={[{ type: "str" }, { type: "bytes" }]}>
+      The text or bytes to parse.
+    </PdxParameter>
+    <PdxParameter name={"encoding"} overloads={[null, { type: "str", value: "'utf-8'" }]}>
+      How to decode bytes.
+    </PdxParameter>
+  </PdxParameters>
+
+  <PdxReturns type={"int"} overloads={[{ type: "int" }, { type: "float" }]}>
+    The number parsed.
+  </PdxReturns>
+</PdxFunction>
+```
+
+</Tab>
+
+</Tabs>
+
+A function with two or more `@overload` signatures shows one at a time. The picker beside the
+signature is a row of numbered buttons, one per overload, that chooses which. Each button's tooltip
+and accessible name is its `label`, the parameters that tell that overload apart from the others.
+The implementation's own signature, which is often typed `Any`, is not shown.
+
+The rows inside the card follow the picker when they are given `overloads` of their own: each
+[`PdxParameter`](/components/pdx-parameter) shows the chosen overload's type and default, and is
+left out while an overload that does not take it is chosen, and
+[`PdxReturns`](/components/pdx-returns) shows the chosen overload's return type. The description
+and the prose under each row are the implementation's docstring, shared by every overload.
+
+`definition`, `type` and `value` still carry the first overload's, so a copy of these components
+from before the picker shows the first overload as a plain card. Re-run `fumero init` to get the
+picker: it lives in `pdx-overloads.tsx`, which `init` writes next to the other two files.
+
 ## API Reference
 
 `PdxFunction`
@@ -77,6 +164,11 @@ it.
     definition: {
       type: 'string',
       description: 'The def line, already wrapped by fumero when too long for one line.',
+    },
+    overloads: {
+      type: 'Array<{ definition: string; label: string; links?: Record<string, string> }>',
+      description:
+        'An overloaded function\'s signatures, in source order. With two or more, the band shows one at a time and a picker beside it chooses which. definition then holds the first.',
     },
     children: {
       type: 'ReactNode',

@@ -385,3 +385,189 @@ def test_render_keeps_a_long_name_inside_its_navigation_card(
     # once per section, never on the cards themselves
     assert index.count("[&_[data-card]>h3]:truncate") == 2  # modules and classes
     assert "<Card className=" not in index
+
+
+_OVERLOADED = dedent('''
+    """An overloaded package."""
+
+    from typing import Any, overload
+
+    __all__ = ["Entity", "Store", "parse", "search", "single"]
+
+
+    class Entity:
+        """A thing found."""
+
+
+    @overload
+    def search(text: str, limit: int = 10) -> list[Entity]: ...
+    @overload
+    def search(text: list[str], limit: int = 10, *, strict: bool = False) -> list[list[Entity]]: ...
+    def search(text: Any, limit: int = 10, **options: Any) -> Any:
+        """Find things.
+
+        Args:
+            text: What to look for.
+            limit: The most to find.
+            strict: Refuse partial matches.
+            **options: Passed on.
+
+        Returns:
+            What was found.
+        """
+
+
+    @overload
+    def parse(value: str) -> int:
+        """Only for strings."""
+    @overload
+    def parse(value: bytes) -> int: ...
+    def parse(value: Any) -> Any:
+        """Parse a value."""
+
+
+    @overload
+    def single(value: str) -> int: ...
+    def single(value: Any) -> Any:
+        """Only one overload."""
+
+
+    class Store:
+        """Where things are kept."""
+
+        @overload
+        def get(self, key: int) -> Entity: ...
+        @overload
+        def get(self, key: str) -> list[Entity]: ...
+        def get(self, key: Any) -> Any:
+            """Get an item.
+
+            Args:
+                key: What to get.
+            """
+''')
+
+
+@pytest.fixture
+def overloaded(tmp_path: Path) -> Path:
+    with griffe.temporary_visited_package(
+        "example", {"__init__.py": _OVERLOADED}, docstring_parser=griffe.Parser.google
+    ) as package:
+        output = tmp_path / "out"
+        _ = Renderer(Config(output=output)).render(package, output)
+
+    return output / "example"
+
+
+def _element(page: str, tag: str, name: str) -> str:
+    """The opening tag of the `tag` element named `name`."""
+
+    marker = f'<{tag} name={{"{name}"}}'
+    start = page.index(marker)
+
+    return page[start : page.index(">\n", start)]
+
+
+def _prop(element: str, name: str) -> object:
+    """A prop's JSON value out of an opening tag that `jsx_props` wrote."""
+
+    start = element.index(f" {name}={{") + len(name) + 3
+    decoder = json.JSONDecoder()
+    value, _ = decoder.raw_decode(element, start)
+
+    return value
+
+
+def test_render_gives_an_overloaded_function_its_overloads(overloaded: Path):
+    page = (overloaded / "index.mdx").read_text()
+    card = _element(page, "PdxFunction", "search")
+
+    assert _prop(card, "definition") == "def search(text: str, limit: int = 10) -> list[Entity]"
+    overloads = cast(list[dict[str, Any]], _prop(card, "overloads"))
+    assert [overload["definition"] for overload in overloads] == [
+        "def search(text: str, limit: int = 10) -> list[Entity]",
+        (
+            "def search(\n    text: list[str],\n    limit: int = 10,\n    *,\n    strict: bool = False,\n)"
+            " -> list[list[Entity]]"
+        ),
+    ]
+    assert [overload["label"] for overload in overloads] == [
+        "search(text: str)",
+        "search(text: list[str], strict: bool)",
+    ]
+    assert all(overload["links"] == {"Entity": "/example/Entity"} for overload in overloads)
+    section = page[page.index("[#search]") : page.index("[#single]")]
+    assert "Any" not in section
+    assert page.count("[#search]") == 1
+
+
+def test_render_has_each_parameter_follow_the_overloads(overloaded: Path):
+    page = (overloaded / "index.mdx").read_text()
+
+    text = _element(page, "PdxParameter", "text")
+    assert _prop(text, "type") == "str"
+    assert _prop(text, "overloads") == [{"type": "str"}, {"type": "list[str]"}]
+
+    limit = _element(page, "PdxParameter", "limit")
+    assert _prop(limit, "overloads") == [
+        {"type": "int", "value": "10"},
+        {"type": "int", "value": "10"},
+    ]
+
+    strict = _element(page, "PdxParameter", "strict")
+    assert " type=" not in strict
+    assert _prop(strict, "overloads") == [None, {"type": "bool", "value": "False"}]
+
+    options = _element(page, "PdxParameter", "options")
+    assert _prop(options, "overloads") == [None, None]
+
+    returns = page[page.index("<PdxReturns", page.index('name={"search"}')) :]
+    returns = returns[: returns.index(">\n")]
+    assert _prop(returns, "type") == "list[Entity]"
+    assert _prop(returns, "overloads") == [
+        {"type": "list[Entity]", "links": {"Entity": "/example/Entity"}},
+        {"type": "list[list[Entity]]", "links": {"Entity": "/example/Entity"}},
+    ]
+
+
+def test_render_gives_an_overloaded_method_its_overloads(overloaded: Path):
+    page = (overloaded / "Store.mdx").read_text()
+
+    overloads = cast(list[dict[str, Any]], _prop(_element(page, "PdxFunction", "get"), "overloads"))
+    assert [overload["label"] for overload in overloads] == ["get(key: int)", "get(key: str)"]
+    assert _prop(_element(page, "PdxParameter", "key"), "overloads") == [
+        {"type": "int"},
+        {"type": "str"},
+    ]
+
+
+def test_render_writes_a_lone_overload_as_a_plain_card(overloaded: Path):
+    page = (overloaded / "index.mdx").read_text()
+    card = _element(page, "PdxFunction", "single")
+
+    assert _prop(card, "definition") == "def single(value: str) -> int"
+    assert " overloads=" not in card
+    assert " overloads=" not in _element(page[page.index(card) :], "PdxParameter", "value")
+
+
+def test_render_leaves_the_docstring_of_an_overload_off_the_page(overloaded: Path):
+    page = (overloaded / "index.mdx").read_text()
+
+    assert "Parse a value." in page
+    assert "Only for strings." not in page
+
+
+def test_render_writes_a_module_without_overloads_as_before(
+    render: Callable[..., tuple[Path, Result]],
+):
+    output, result = render()
+
+    for page in result.pages:
+        assert "overloads=" not in page.read_text()
+
+    core = (output / "example" / "core.mdx").read_text()
+    assert (
+        '<PdxFunction name={"connect"} definition={"def connect(host: str) -> Timeout"}'
+        ' links={{"Timeout": "/example#Timeout"}}>'
+    ) in core
+    assert '<PdxParameter name={"host"} type={"str"}>' in core

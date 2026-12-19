@@ -21,7 +21,7 @@ import jinja2
 from .config import Config
 from .link import LinkTable
 from .mdx import callout_type, encode_text, escape_identifier, fence, jsx_props, summarize
-from .model import Card, Class, Module, ParsedDocstring
+from .model import Card, Class, Function, Module, ParsedDocstring, Property
 from .parse import (
     load_module,
     module_attributes,
@@ -45,6 +45,12 @@ def _shorten(annotation: str | None) -> str | None:
     """
 
     return None if annotation is None else strip_stdlib_prefixes(annotation)
+
+
+def _present(**values: object) -> dict[str, object]:
+    """The values that are not `None`, so a prop built from them carries no empty keys."""
+
+    return {key: value for key, value in values.items() if value is not None}
 
 
 @dataclass(frozen=True)
@@ -140,6 +146,9 @@ class Renderer:
             "links_for": self._links_for,
             "link_for": self._link_for,
             "signature_links": self._signature_links,
+            "overload_signatures": self._overload_signatures,
+            "parameter_overloads": self._parameter_overloads,
+            "return_overloads": self._return_overloads,
         }
         template_filters: dict[str, Any] = {
             "encode": self._encode,
@@ -180,6 +189,85 @@ class Renderer:
             types.update(docstring.returns.types)
 
         return self._links.types_in(types, self._scope)
+
+    def _overload_signatures(self, function: Function) -> list[dict[str, object]] | None:
+        """An overloaded function's signatures, for the picker on its card.
+
+        Args:
+            function: The function whose overloads to read.
+
+        Returns:
+            One entry per overload, with its definition, its label, and the documented types it
+            names; or `None` for a function with fewer than two overloads, which gets no picker.
+        """
+
+        if len(function.overloads) < 2:
+            return None
+
+        signatures: list[dict[str, object]] = []
+        for overload in function.overloads:
+            types = {
+                name: path
+                for parameter in overload.parameters
+                for name, path in parameter.types.items()
+            }
+            if overload.returns is not None:
+                types.update(overload.returns.types)
+
+            signatures.append(
+                _present(
+                    definition=_shorten(overload.definition),
+                    label=_shorten(overload.label),
+                    links=self._links.types_in(types, self._scope),
+                )
+            )
+
+        return signatures
+
+    def _parameter_overloads(
+        self, function: Function | None, parameter: Property
+    ) -> list[dict[str, object] | None] | None:
+        """A parameter's type and default in each overload, or `None` where one does not take it.
+
+        Args:
+            function: The function the parameter belongs to, or `None` for a constructor's.
+            parameter: The parameter, matched to each overload's by name.
+
+        Returns:
+            One entry per overload, or `None` when the row does not follow a picker.
+        """
+
+        if function is None or len(function.overloads) < 2:
+            return None
+
+        entries: list[dict[str, object] | None] = []
+        for overload in function.overloads:
+            own = next((p for p in overload.parameters if p.name == parameter.name), None)
+            entries.append(
+                None
+                if own is None
+                else _present(
+                    type=_shorten(own.annotation),
+                    value=own.value,
+                    links=self._links_for(own.types),
+                )
+            )
+
+        return entries
+
+    def _return_overloads(self, function: Function) -> list[dict[str, object]] | None:
+        """Each overload's return type, or `None` when the returns row does not follow a picker."""
+
+        if len(function.overloads) < 2:
+            return None
+
+        return [
+            _present(
+                type=_shorten(overload.returns.annotation) if overload.returns else None,
+                links=self._links_for(overload.returns.types) if overload.returns else None,
+            )
+            for overload in function.overloads
+        ]
 
     def _link_for(self, name: str) -> str | None:
         """One name rather than every name in a signature.

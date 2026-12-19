@@ -17,7 +17,7 @@ import griffe
 
 from .config import Config, Dialect
 from .error import ModuleNotFound
-from .model import Admonition, Class, Function, ParsedDocstring, Property
+from .model import Admonition, Class, Function, Overload, ParsedDocstring, Property
 
 __all__ = [
     "is_own_member",
@@ -342,17 +342,145 @@ def parse_function(function: griffe.Function) -> Function:
         The parsed function. Its source is empty when the file it came from cannot be read.
     """
 
+    return _function(function, read_overloads=True)
+
+
+def _function(function: griffe.Function, *, read_overloads: bool) -> Function:
+    """[`parse_function`], with the overloads left unread when `read_overloads` is false.
+
+    A constructor is read without them: an overloaded `__init__` is documented from its
+    implementation, as it always was, until class pages learn to show overloads.
+    """
+
     try:
         source = function.source or ""
     except (KeyError, OSError, ValueError):
         source = ""
 
-    return Function(
+    parsed = Function(
         name=function.name,
         docstring=parse_docstring(function),
         definition=parse_function_definition(function),
         source=source,
+        overloads=[_overload(overload) for overload in function.overloads or ()]
+        if read_overloads
+        else [],
     )
+
+    if parsed.overloads:
+        _label_overloads(parsed.name, parsed.overloads)
+        _take_signature_from_overloads(parsed, function)
+
+    return parsed
+
+
+def _label_overloads(name: str, overloads: list[Overload]) -> None:
+    """Name each overload by the parameters that tell it apart from the others.
+
+    A parameter tells overloads apart when they annotate it differently, or when only some of them
+    take it. Each label lists the ones its overload takes, as `name: type`. An overload that takes
+    none of them, or a set of overloads that differ only in what they return, is labelled with all
+    of its parameters instead, since a reader still has to tell one entry from the next.
+    """
+
+    annotations: dict[str, set[str | None]] = {}
+    takers: dict[str, int] = {}
+    for overload in overloads:
+        for parameter in overload.parameters:
+            annotations.setdefault(parameter.name, set()).add(parameter.annotation)
+            takers[parameter.name] = takers.get(parameter.name, 0) + 1
+
+    distinguishing = {
+        parameter
+        for parameter, written in annotations.items()
+        if len(written) > 1 or takers[parameter] < len(overloads)
+    }
+
+    for overload in overloads:
+        own = [p for p in overload.parameters if p.name in distinguishing] or overload.parameters
+        parts = [f"{p.name}: {p.annotation}" if p.annotation else p.name for p in own]
+        overload.label = f"{name}({', '.join(parts)})"
+
+
+def _overload(overload: griffe.Function) -> Overload:
+    """One `@overload` signature, read the way the implementation's own signature is."""
+
+    module = overload.package.name
+
+    return Overload(
+        definition=parse_function_definition(overload),
+        parameters=[
+            _parameter_property(parameter, module) for parameter in _callable_parameters(overload)
+        ],
+        returns=_return_property(overload),
+    )
+
+
+def _take_signature_from_overloads(parsed: Function, function: griffe.Function) -> None:
+    """Show an overloaded function as its first overload, keeping the implementation's prose.
+
+    The overloads are the contract a caller reads, and the implementation behind them is usually
+    typed `Any` or not at all. So the definition, every parameter's type and default, and the return
+    type are the first overload's, which is what a page shows before a reader picks another. The
+    prose stays the implementation's, since that is the one docstring an overloaded function has.
+
+    The parameters are the implementation's, in its order, then any an overload takes that the
+    implementation does not, in the order they first appear. One the first overload does not take
+    keeps its prose and loses its type.
+    """
+
+    first = parsed.overloads[0]
+    parsed.definition = first.definition
+
+    described = _parameter_descriptions(function)
+    listed = {parameter.name: parameter for parameter in parsed.docstring.parameters}
+    for overload in parsed.overloads:
+        for parameter in overload.parameters:
+            if parameter.name not in listed:
+                listed[parameter.name] = Property(
+                    parameter.name, None, described.get(parameter.name), None
+                )
+
+    declared = {parameter.name: parameter for parameter in first.parameters}
+    for name, parameter in listed.items():
+        own = declared.get(name)
+        parameter.annotation = own.annotation if own else None
+        parameter.value = own.value if own else None
+        parameter.types = dict(own.types) if own else {}
+
+    parsed.docstring.parameters = list(listed.values())
+
+    description = parsed.docstring.returns.description if parsed.docstring.returns else None
+    annotated = any(
+        overload.returns is not None and overload.returns.annotation not in (None, "None")
+        for overload in parsed.overloads
+    )
+    if description is None and not annotated:
+        parsed.docstring.returns = None
+        return
+
+    returns = first.returns
+    parsed.docstring.returns = Property(
+        function.name,
+        returns.annotation if returns else None,
+        description,
+        None,
+        dict(returns.types) if returns else {},
+    )
+
+
+def _parameter_descriptions(function: griffe.Function) -> dict[str, str]:
+    """The prose each `Args:` entry gives, by parameter name, without the stars of `*args`."""
+
+    if not function.docstring:
+        return {}
+
+    return {
+        entry.name.lstrip("*"): entry.description
+        for section in function.docstring.parsed
+        if isinstance(section, griffe.DocstringSectionParameters)
+        for entry in section.value
+    }
 
 
 def _constructor(
@@ -373,7 +501,7 @@ def _constructor(
     if member is None:
         return None
 
-    function = parse_function(member)
+    function = _function(member, read_overloads=False)
 
     descriptions = {entry.name: entry.description for entry in attributes if entry.description}
     descriptions.update(
