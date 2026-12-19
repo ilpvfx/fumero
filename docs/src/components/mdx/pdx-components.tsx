@@ -472,11 +472,10 @@ export function PdxConstructor(props: {
         signatures={props.overloads.map((overload, index) => (
           <InlineCode key={index} code={overload.definition} className="text-[13px]" links={overload.links} />
         ))}
-        // see `PdxFunction`: the card cannot clip, or the open list would be cut off at its edge
-        cardClassName={CARD.replace('overflow-hidden ', '')}
-        // with no rows under it, the band is the bottom of the card: it follows the card's radius
-        // there too, and leaves the bottom rule to the card's own border
-        bandClassName="border-b border-fd-border bg-fd-muted/40 px-4 py-3 [&:has(+div:empty)]:rounded-b-lg [&:has(+div:empty)]:border-b-0"
+        cardClassName={CARD}
+        // with no rows under it, the band is the bottom of the card, and leaves the bottom rule to
+        // the card's own border
+        bandClassName="border-b border-fd-border bg-fd-muted/40 px-4 py-3 [&:has(+div:empty)]:border-b-0"
         scrollClassName={SCROLL}
       >
         {/* an overload that takes nothing leaves no rows, and no padded space where they were */}

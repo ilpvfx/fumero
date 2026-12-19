@@ -58,9 +58,9 @@ for, is the implementation's. A class's Constructor section is written when the 
 parameters left, so one whose overloads take none has no section.
 
 **What a reader sees.** The band shows the selected overload, the first when the page loads,
-server-rendered. An `overload N of M` button sits to the right of it; it opens a list of the
-labels, and closes on a choice, a click outside it, or Escape. A line wider than the space left of
-the button scrolls sideways inside the band. Choosing an overload swaps the signature or call, each
+server-rendered. To the right of it sits a row of numbered buttons, one per overload, with the
+selected one highlighted; each button's tooltip and accessible name is its label. Nothing opens
+over the card. A line wider than the space left of the buttons scrolls sideways inside the band. Choosing an overload swaps the signature or call, each
 row's type and default, and the return type; a row whose parameter the chosen overload does not
 take is left out, with the rules between the remaining rows intact. A constructor overload that
 takes nothing shows its call with no rows and no empty body.
