@@ -20,4 +20,4 @@ pages. The React components in `assets/` render the MDX in a Fumadocs site, and 
 CLI that ties it together. The docs site in `docs/` renders fumero's own reference.
 
 ## Open threads
-None.
+- Function overloads: in spec, see [specs/function-overloads.md](specs/function-overloads.md).
