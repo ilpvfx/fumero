@@ -144,6 +144,33 @@ Change: none beyond fixes the checks turn up.
 
 Closes: B8, C1, A12, A14.
 
+### Step 6. Keep today's prose for classes without overloaded constructors
+Verify: a test in `tests/test_parse.py` parses a class without overloads whose docstring has `Args:`
+then `Other Parameters:`, and one with `Keyword Args:`, and asserts the rows carry exactly the prose
+they did before this feature (the `Args:` row empty, the later section's row filled), and an
+overloaded class whose overload-only parameter is described only in the class `Args:` still gets
+that prose. The sample package the final review used renders identically to commit 75084c2. All
+four checks pass.
+
+Change: `_constructor` in `src/fumero/parse.py` fills missing prose from the class's parsed
+`docstring.parameters` as before, and reads the class docstring directly with
+`_parameter_descriptions` only for a parameter the implementation does not take.
+
+Closes: C2, A10, A9, B5.
+
+### Step 7. Leave out parameters no overload takes
+Verify: tests in `tests/test_parse.py` and `tests/test_render.py` assert that a parameter only the
+implementation has (`**options`, `*args`) is absent from an overloaded function's and an overloaded
+constructor's parameter list and page, with one overload and with several; that a constructor whose
+overloads take no parameters while the implementation takes `*args` renders no Constructor section;
+and the earlier tests that expected such rows are updated. A function or class without overloads is
+unchanged. All four checks pass, and `uv run fumero generate fumero` leaves the reference unchanged.
+
+Change: `_take_signature_from_overloads` in `src/fumero/parse.py` drops a parameter no overload takes,
+and its docstring says so. The section condition in `class.mdx.jinja` then needs no change.
+
+Closes: B4, B6, B7.
+
 ## Decisions
 - 2026-12-19: Commit on the existing `feat/overloaded-constructors` branch, the top of the
   `gh stack`, rather than a new `overloaded-constructors` branch, as decided for function overloads.
@@ -160,7 +187,17 @@ Closes: B8, C1, A12, A14.
 - 2026-12-19: `PdxConstructor` gains a `name` prop, passed only with overloads, for the picker's
   accessible name.
 - 2026-12-19: A constructor whose overloads all take no parameters while the implementation takes
-  `*args` shows the section with no rows for every overload; left as is.
+  `*args` shows the section with no rows for every overload; left as is. Superseded on 2026-12-20
+  by dropping implementation-only parameters (Step 7).
+- 2026-12-20 (final review): Classes without an overloaded constructor keep today's output exactly,
+  including a class docstring with `Args:` followed by `Other Parameters:` or `Keyword Args:`, where
+  only the last section's prose reaches the rows. Only a parameter the implementation does not take
+  reads the class docstring directly (Step 6). The merged-sections fix is seeded for later.
+- 2026-12-20 (final review): A parameter only the implementation has, one no overload takes, is
+  left out of the parameter list of an overloaded function or constructor, for any number of
+  overloads. This reverses the function-overloads decision that kept such parameters in the model,
+  and with it the Constructor section is skipped when no overload takes a parameter (Step 7).
+- 2026-12-20 (final review): "Old components" in B7 means the released components on `main`.
 
 ## Risks
 None open.
