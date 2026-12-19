@@ -14,12 +14,16 @@ _fumero: { kind: class }
 
 {# What you pass to build one. The signature is the call rather than the `def __init__` behind it:
    on a class page the constructor is not a member you look up, it is how the class itself is
-   made, and the method that implements that is a different question. #}
+   made, and the method that implements that is a different question.
+
+   An overloaded constructor also passes its calls, and the class's name to label the picker with.
+   `overload_signatures` is `None` for fewer than two overloads, which leaves both props off. #}
 {% if class.constructor and class.constructor.docstring.parameters %}
 ## Constructor [#section-constructor-parameters]
 
-<PdxConstructor {{ jsx_props(definition=(class.definition | shorten), links=signature_links(class.constructor.docstring)) }}>
-{{ macros.parameter_rows(class.constructor.docstring.parameters) }}
+{% set overloads = overload_signatures(class.constructor) -%}
+<PdxConstructor {{ jsx_props(definition=(class.definition | shorten), links=signature_links(class.constructor.docstring), name=(class.name if overloads else None), overloads=overloads) }}>
+{{ macros.parameter_rows(class.constructor.docstring.parameters, class.constructor) }}
 </PdxConstructor>
 {% endif %}
 

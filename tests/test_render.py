@@ -571,3 +571,173 @@ def test_render_writes_a_module_without_overloads_as_before(
         ' links={{"Timeout": "/example#Timeout"}}>'
     ) in core
     assert '<PdxParameter name={"host"} type={"str"}>' in core
+
+
+_CONSTRUCTORS = dedent('''
+    """Classes with overloaded constructors."""
+
+    from collections.abc import Iterable
+    from typing import Any, overload
+
+    __all__ = ["Client", "Host", "Plain", "Pool", "Single"]
+
+
+    class Host:
+        """Somewhere to connect."""
+
+
+    class Client:
+        """A connection.
+
+        Args:
+            host: Where to connect.
+            hosts: Hosts to pool.
+            options: Passed on.
+        """
+
+        @overload
+        def __init__(self, host: Host, timeout: float = 1.0) -> None: ...
+        @overload
+        def __init__(self, *, hosts: Iterable[Host], timeout: float = 1.0) -> None: ...
+        def __init__(self, host: Any = None, timeout: Any = 1.0, **options: Any) -> None: ...
+
+
+    class Single:
+        """One overload.
+
+        Args:
+            host: Where to connect.
+        """
+
+        @overload
+        def __init__(self, host: str) -> None: ...
+        def __init__(self, host: Any) -> None: ...
+
+
+    class Pool:
+        """Empty or with a host.
+
+        Args:
+            host: Where to connect.
+        """
+
+        @overload
+        def __init__(self) -> None: ...
+        @overload
+        def __init__(self, host: str) -> None: ...
+        def __init__(self, host: Any = None) -> None: ...
+
+
+    class Plain:
+        """Not overloaded.
+
+        Args:
+            port: Where to listen.
+        """
+
+        def __init__(self, port: int = 8080) -> None: ...
+''')
+
+
+@pytest.fixture
+def constructors(tmp_path: Path) -> Path:
+    with griffe.temporary_visited_package(
+        "example", {"__init__.py": _CONSTRUCTORS}, docstring_parser=griffe.Parser.google
+    ) as package:
+        output = tmp_path / "out"
+        _ = Renderer(Config(output=output)).render(package, output)
+
+    return output / "example"
+
+
+def _constructor(page: str) -> str:
+    """The opening tag of a class page's constructor card."""
+
+    start = page.index("<PdxConstructor")
+
+    return page[start : page.index(">\n", start)]
+
+
+def test_render_gives_an_overloaded_constructor_its_calls(constructors: Path):
+    page = (constructors / "Client.mdx").read_text()
+    card = _constructor(page)
+
+    assert _prop(card, "definition") == "Client(host: Host, timeout: float = 1.0)"
+    assert _prop(card, "name") == "Client"
+    assert _prop(card, "overloads") == [
+        {
+            "definition": "Client(host: Host, timeout: float = 1.0)",
+            "label": "Client(host: Host)",
+            "links": {"Host": "/example/Host"},
+        },
+        {
+            "definition": "Client(*, hosts: Iterable[Host], timeout: float = 1.0)",
+            "label": "Client(hosts: Iterable[Host])",
+            "links": {"Host": "/example/Host"},
+        },
+    ]
+    constructor = page[page.index("<PdxConstructor") : page.index("</PdxConstructor>")]
+    assert "Any" not in constructor
+
+
+def test_render_has_each_constructor_row_follow_the_overloads(constructors: Path):
+    page = (constructors / "Client.mdx").read_text()
+
+    host = _element(page, "PdxParameter", "host")
+    assert _prop(host, "type") == "Host"
+    assert _prop(host, "overloads") == [
+        {"type": "Host", "links": {"Host": "/example/Host"}},
+        None,
+    ]
+
+    timeout = _element(page, "PdxParameter", "timeout")
+    assert _prop(timeout, "type") == "float"
+    assert _prop(timeout, "value") == "1.0"
+
+    hosts = _element(page, "PdxParameter", "hosts")
+    assert " type=" not in hosts
+    assert " value=" not in hosts
+    assert _prop(hosts, "overloads") == [
+        None,
+        {"type": "Iterable[Host]", "links": {"Host": "/example/Host"}},
+    ]
+    assert "Hosts to pool." in page[page.index(hosts) :]
+
+    options = _element(page, "PdxParameter", "options")
+    assert _prop(options, "overloads") == [None, None]
+
+
+def test_render_writes_a_lone_constructor_overload_as_a_plain_card(constructors: Path):
+    page = (constructors / "Single.mdx").read_text()
+    card = _constructor(page)
+
+    assert _prop(card, "definition") == "Single(host: str)"
+    assert " overloads=" not in card
+    assert " name=" not in card
+    assert "overloads=" not in page
+
+
+def test_render_shows_the_constructor_when_one_overload_takes_nothing(constructors: Path):
+    page = (constructors / "Pool.mdx").read_text()
+    card = _constructor(page)
+
+    assert "## Constructor" in page
+    assert _prop(card, "definition") == "Pool()"
+    assert [
+        entry["definition"] for entry in cast(list[dict[str, Any]], _prop(card, "overloads"))
+    ] == [
+        "Pool()",
+        "Pool(host: str)",
+    ]
+    assert _prop(_element(page, "PdxParameter", "host"), "overloads") == [None, {"type": "str"}]
+
+
+def test_render_writes_a_constructor_without_overloads_as_before(constructors: Path):
+    page = (constructors / "Plain.mdx").read_text()
+
+    assert (
+        '<PdxConstructor definition={"Plain(port: int = 8080)"}>\n\n'
+        '<PdxParameter name={"port"} type={"int"} value={"8080"}>\n'
+        "Where to listen.\n"
+        "</PdxParameter>"
+    ) in page
