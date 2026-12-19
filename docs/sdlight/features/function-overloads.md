@@ -24,8 +24,9 @@ type and default, and the return type are the first overload's. The description,
 callouts, Raises, and the prose of every parameter and of the return stay the implementation's.
 
 The parameter list is the implementation's parameters in its order, then any parameter some
-overload takes that the implementation does not, in the order they first appear. A parameter the
-first overload does not take keeps its prose and has no type. The returns section is kept when the
+overload takes that the implementation does not, in the order they first appear, leaving out any
+parameter no overload takes. A parameter the first overload does not take keeps its prose and has
+no type. The returns section is kept when the
 docstring describes a return or any overload annotates a return other than `None`.
 
 **Labels.** A parameter tells overloads apart when they annotate it differently or not all of them
@@ -50,11 +51,11 @@ signature, each row's type and default, and the return type; a row whose paramet
 overload does not take is left out, with the rules between the remaining rows intact.
 
 **Older components.** A site that has not re-run `fumero init` ignores the `overloads` props and
-shows the first overload as a plain card. A parameter the first overload does not take, and one only
-the implementation has, are still listed there, with their prose and no type.
+shows the first overload as a plain card. A parameter the first overload does not take is still
+listed there, with its prose and no type.
 
-**Constructors.** An overloaded `__init__` or `__new__` is read from its implementation, and a class
-page is unchanged.
+**Constructors.** An overloaded `__init__` or `__new__` is shown by overload on its class page, see
+[overloaded-constructors.md](overloaded-constructors.md).
 
 ## Interfaces
 - `fumero.model.Overload`: `definition`, `label`, `parameters`, `returns`.
@@ -68,7 +69,6 @@ page is unchanged.
   Documented on the components pages of the docs site.
 
 ## Boundaries
-- Overloaded constructors on a class page are not shown by overload.
 - A docstring on an individual overload is not shown anywhere.
 - The selected overload is not remembered across page loads and cannot be linked to.
 - The picker's code is part of the docs app's shared bundle, so pages without overloads download it,
