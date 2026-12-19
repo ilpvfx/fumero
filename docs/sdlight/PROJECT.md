@@ -12,12 +12,9 @@ page per module and per class, alongside the React components that render them.
 
 ## Feature map
 Features shipped before sdlight was adopted have no feature docs.
-- Function overloads: an overloaded function or method is documented by its `@overload`
-  signatures, one at a time, with a picker beside the signature that the card's types follow. See
-  [features/function-overloads.md](features/function-overloads.md).
-- Overloaded constructors: a class whose `__init__` or `__new__` is overloaded shows its
-  Constructor card one call at a time, with the same picker, and the rows follow it. See
-  [features/overloaded-constructors.md](features/overloaded-constructors.md).
+- Overloads: an overloaded function, method or constructor is documented by its `@overload`
+  signatures, one at a time, with a picker beside the signature or call that the card's types
+  follow. See [features/overloads.md](features/overloads.md).
 
 ## Architecture at a glance
 `parse.py` reads the module with griffe into the types in `model.py`. `render.py` turns those into
