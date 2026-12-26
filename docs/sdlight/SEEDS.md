@@ -2,7 +2,6 @@
 
 ```mermaid
 graph LR
+  class-docstring-parameter-sections
   overload-deep-links
-  overloaded-constructors
-  overload-deep-links --- overloaded-constructors
 ```

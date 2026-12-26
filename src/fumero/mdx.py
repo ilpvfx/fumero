@@ -75,8 +75,9 @@ def encode_text(
 ) -> str:
     """Escape the characters MDX would read as markup, and resolve the item links.
 
-    Code is left exactly as written. MDX already treats `<` and `{` literally inside fenced,
-    indented, and inline code, so escaping there would leak backslashes into the rendered code.
+    Code is left exactly as written. MDX already treats `<` and `{` literally inside fenced and
+    inline code, so escaping there would leak backslashes into the rendered code. An indented line
+    is escaped like any other: MDX has no indented code, so it reads such a line as prose.
 
     Two link forms are recognised, as in rustdoc. The shortcut form shows the path as written; the
     labelled form shows the label instead, which is how a long path stays out of a sentence. A
@@ -115,9 +116,6 @@ def encode_text(
 
         elif _FENCE_RE.match(line):
             in_fence = True
-            lines.append(line)
-
-        elif line[:4] == "    ":
             lines.append(line)
 
         else:

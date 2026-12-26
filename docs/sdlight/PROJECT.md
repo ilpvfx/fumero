@@ -1,5 +1,5 @@
 ---
-generated: 2026-12-19
+generated: 2026-12-20
 phase: released
 source: derived from docs/sdlight/features/*.md. Only phase is hand-set.
 ---
@@ -12,9 +12,9 @@ page per module and per class, alongside the React components that render them.
 
 ## Feature map
 Features shipped before sdlight was adopted have no feature docs.
-- Function overloads: an overloaded function or method is documented by its `@overload`
-  signatures, one at a time, with a picker beside the signature that the card's types follow. See
-  [features/function-overloads.md](features/function-overloads.md).
+- Overloads: an overloaded function, method or constructor is documented by its `@overload`
+  signatures, one at a time, with a picker beside the signature or call that the card's types
+  follow. See [features/overloads.md](features/overloads.md).
 
 ## Architecture at a glance
 `parse.py` reads the module with griffe into the types in `model.py`. `render.py` turns those into

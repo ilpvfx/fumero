@@ -454,8 +454,36 @@ export function PdxConstructor(props: {
   definition?: string;
   /** Documented types named in the call, mapped to the page each is documented on. */
   links?: Links;
+  /** The class's name, which names the overload picker for a screen reader. Given with `overloads`. */
+  name?: string;
+  /**
+   * An overloaded constructor's calls, in source order. With two or more, the band shows one at a
+   * time and a picker beside it chooses which, and every row that passes `overloads` of its own
+   * follows the choice, as on `PdxFunction`. `definition` and `links` then hold the first's.
+   */
+  overloads?: OverloadSignature[];
   children?: React.ReactNode;
 }) {
+  if (props.overloads && props.overloads.length > 1) {
+    return (
+      <PdxOverloadCard
+        name={props.name ?? 'constructor'}
+        labels={props.overloads.map((overload) => overload.label)}
+        signatures={props.overloads.map((overload, index) => (
+          <InlineCode key={index} code={overload.definition} className="text-[13px]" links={overload.links} />
+        ))}
+        cardClassName={CARD}
+        // with no rows under it, the band is the bottom of the card, and leaves the bottom rule to
+        // the card's own border
+        bandClassName="border-b border-fd-border bg-fd-muted/40 px-4 py-3 [&:has(+div:empty)]:border-b-0"
+        scrollClassName={SCROLL}
+      >
+        {/* an overload that takes nothing leaves no rows, and no padded space where they were */}
+        <div className={cn('px-4 py-3.5 empty:hidden', ROWS)}>{props.children}</div>
+      </PdxOverloadCard>
+    );
+  }
+
   return (
     <div className={CARD}>
       {props.definition && (

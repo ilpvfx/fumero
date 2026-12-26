@@ -48,6 +48,96 @@ is the line a reader would write; `def __init__` names the method that implement
 different question, and it would carry a return type of `None` where the useful answer is the
 class the page is about.
 
+## Overloads
+
+<Tabs items={['Preview', 'Code']}>
+
+<Tab value="Preview">
+
+{/* a tab panel strips the border from a figure that is its only child, and an overloaded
+    constructor renders as one. this div leaves its card intact, as on PdxFunction's page. */}
+<div className="[&>*]:my-0">
+  <PdxConstructor
+    name={"Client"}
+    definition={"Client(host: str, timeout: float = 1.0)"}
+    overloads={[
+      {
+        definition: "Client(host: str, timeout: float = 1.0)",
+        label: "Client(host: str)",
+      },
+      {
+        definition: "Client(*, hosts: list[str], timeout: float = 1.0)",
+        label: "Client(hosts: list[str])",
+      },
+    ]}
+  >
+    <PdxParameter name={"host"} type={"str"} overloads={[{ type: "str" }, null]}>
+      Where to connect.
+    </PdxParameter>
+    <PdxParameter
+      name={"timeout"}
+      type={"float"}
+      value={"1.0"}
+      overloads={[{ type: "float", value: "1.0" }, { type: "float", value: "1.0" }]}
+    >
+      Seconds to wait.
+    </PdxParameter>
+    <PdxParameter name={"hosts"} overloads={[null, { type: "list[str]" }]}>
+      Hosts to pool, connecting to whichever answers first.
+    </PdxParameter>
+  </PdxConstructor>
+</div>
+
+</Tab>
+
+<Tab value="Code">
+
+```tsx
+<PdxConstructor
+  name={"Client"}
+  definition={"Client(host: str, timeout: float = 1.0)"}
+  overloads={[
+    {
+      definition: "Client(host: str, timeout: float = 1.0)",
+      label: "Client(host: str)",
+    },
+    {
+      definition: "Client(*, hosts: list[str], timeout: float = 1.0)",
+      label: "Client(hosts: list[str])",
+    },
+  ]}
+>
+  <PdxParameter name={"host"} type={"str"} overloads={[{ type: "str" }, null]}>
+    Where to connect.
+  </PdxParameter>
+  <PdxParameter
+    name={"timeout"}
+    type={"float"}
+    value={"1.0"}
+    overloads={[{ type: "float", value: "1.0" }, { type: "float", value: "1.0" }]}
+  >
+    Seconds to wait.
+  </PdxParameter>
+  <PdxParameter name={"hosts"} overloads={[null, { type: "list[str]" }]}>
+    Hosts to pool, connecting to whichever answers first.
+  </PdxParameter>
+</PdxConstructor>
+```
+
+</Tab>
+
+</Tabs>
+
+A class whose constructor has two or more `@overload` signatures shows one call at a time, with the
+same picker as an overloaded [`PdxFunction`](/components/pdx-function#overloads) beside it. The
+rows follow it: each shows the chosen overload's type and default, and a row that overload does not
+take is left out. An overload that takes nothing shows its call alone. The prose is the same for
+every overload, taken from the class docstring as it always is.
+
+`definition` and each row's `type` and `value` still carry the first overload's, so a copy of these
+components from before the picker shows the first call as a plain card. Re-run `fumero init` to get
+the picker.
+
 ## API Reference
 
 `PdxConstructor`
@@ -60,6 +150,15 @@ The parameter rows on a class page, headed by the call that builds an instance r
     definition: {
       type: 'string',
       description: 'The call that builds one, already wrapped by fumero when too long.',
+    },
+    name: {
+      type: 'string',
+      description: 'The class name, which names the overload picker for a screen reader. Given with overloads.',
+    },
+    overloads: {
+      type: 'Array<{ definition: string; label: string; links?: Record<string, string> }>',
+      description:
+        'An overloaded constructor\'s calls, in source order. With two or more, the band shows one at a time and a picker beside it chooses which. definition then holds the first.',
     },
     children: {
       type: 'ReactNode',
