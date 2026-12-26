@@ -29,7 +29,7 @@ def links() -> LinkTable:
         pytest.param("a < b", "a \\< b", id="angle bracket"),
         pytest.param("{ a }", "\\{ a \\}", id="braces"),
         pytest.param("`a < b`", "`a < b`", id="inline code"),
-        pytest.param("    a < b", "    a < b", id="indented code"),
+        pytest.param("    {a: b}", "    \\{a: b\\}", id="indented line"),
         pytest.param("```\na < b\n```", "```\na < b\n```", id="fenced code"),
         pytest.param(None, "", id="no docstring"),
     ],
